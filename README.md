@@ -29,7 +29,15 @@ Built with Python, LangChain, LangGraph, and DeepSeek V4.1 Flash 1017, Kwest pro
 <p align="center"><img src="assets/screenshot.png" alt="Kwest UI" width="800"></p>
 -->
 
-## Why Kwest?
+## Why I Built Kwest
+
+I built Kwest myself, from scratch, because I kept repeating the same loop on every Kaggle competition: inspect the data, write the code, run it, wait for it to finish, read the logs, submit, and note the score somewhere. None of these steps is hard, but repeating them slows down the part that matters, which is deciding what to try next.
+
+Kwest started as a tool for my own competitions, so it is built around how I work. It is not a hosted product, but you can clone it, add your own Kaggle token and LLM key (see [Installation](#installation)), and use it on your own competitions. Setup takes a few terminal commands, and after that you work through the Streamlit chat interface.
+
+It is built for people who already do Kaggle tabular competitions and want to spend less time on setup and execution. Kwest does not come up with modeling ideas for you. You bring the ideas, and Kwest writes, runs and tracks the experiments to test them. See [Limitations](#limitations) for what to expect.
+
+## Key Features
 
 Iterating on Kaggle competitions involves repeatedly inspecting datasets, writing training scripts, launching kernels, checking execution results, and submitting predictions.
 
@@ -258,7 +266,9 @@ Kwest completed the following workflow on the Kaggle Playground Series S6E11 com
 | Previous manual approach | 0.94579 |
 | Kwest-assisted approach | 0.94765 |
 
-This run validates the pipeline end to end and improved on the manual baseline by a small margin. It is a single-competition result, not a claim of consistent leaderboard performance across competitions.
+Final private score: 0.94397 (top 61%). The private score was lower than the public score, and the final rank dropped 11 places from the public leaderboard.
+
+This run validates the pipeline end to end. The improvement over the manual baseline is on the public score only, and the final private result was lower. It is a single-competition result, not a claim of consistent leaderboard performance across competitions.
 
 ## Limitations
 
