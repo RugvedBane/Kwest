@@ -29,6 +29,8 @@ Built with Python, LangChain, LangGraph, and DeepSeek V4.1 Flash 1017, Kwest pro
 
 A walkthrough of Kwest's competition workflow, from data inspection and feature analysis to model execution and experiment review.
 
+*Note: The recording is sped up at selected points to keep the walkthrough concise.*
+
 <div align="center">
   <video src="https://github.com/user-attachments/assets/ac0381d4-7112-49a3-ba42-10c365e0d5ae" controls width="100%"></video>
 </div>
