@@ -25,7 +25,7 @@ Kwest is a tool-using AI agent that automates key stages of the Kaggle competiti
 
 Built with Python, LangChain, LangGraph, and DeepSeek V4.1 Flash 1017, Kwest provides a conversational interface for managing competition experiments without repeatedly handling the same setup and execution steps manually.
 
-## Demo
+## Kwest in Action
 
 A walkthrough of Kwest's competition workflow, from data inspection and feature analysis to model execution and experiment review.
 
