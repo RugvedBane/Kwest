@@ -1,167 +1,76 @@
-import os, numpy as np, pandas as pd
+import numpy as np
+import pandas as pd
 from sklearn.model_selection import StratifiedKFold
 from sklearn.metrics import roc_auc_score
-import xgboost as xgb
+import lightgbm as lgb
 
 BASE = '/kaggle/input/competitions/playground-series-s6e12'
 train = pd.read_csv(f'{BASE}/train.csv')
 test = pd.read_csv(f'{BASE}/test.csv')
+sample = pd.read_csv(f'{BASE}/sample_submission.csv')
 
+# target = column in train absent from test
 target = [c for c in train.columns if c not in test.columns][0]
 print('target:', target)
 
-y = train[target].map({'Yes': 1, 'No': 0})
+y = train[target].astype(str).str.strip().str.lower().map({'yes': 1, 'no': 0})
 if y.isna().any():
-    raise ValueError(f'unmapped target values: {train.loc[y.isna(), target].unique()}')
+    y = train[target].astype('category').cat.codes
 y = y.astype(int).values
-print('positive rate:', y.mean())
+print('class balance:', np.bincount(y) / len(y))
 
-X = train.drop(columns=[target]).copy()
-X_test = test.copy()
-for c in list(X.columns):
-    if c.lower() in ('id', 'index') or c == test.columns[0]:
-        X = X.drop(columns=[c])
-        X_test = X_test.drop(columns=[c])
-        print('dropped id col:', c)
+id_col = test.columns[0]
+print('id col:', id_col)
 
-print('shape:', X.shape, 'test shape:', X_test.shape)
-cat_cols = [c for c in X.columns if X[c].dtype == object]
-print('cat cols:', cat_cols)
-for c in cat_cols:
-    X[c] = X[c].astype('category')
-    X_test[c] = X_test[c].astype('category')
+feats = [c for c in test.columns if c != id_col]
+X = train[feats].copy()
+X_test = test[feats].copy()
 
-# ---- top features from the importance report ----
-TOP_NUM = ['burnout_score', 'engagement_score', 'salary_hike_percent',
-           'overtime_hours_per_week', 'manager_support_score',
-           'work_life_balance_score', 'commute_minutes']
-TOP_NUM = [c for c in TOP_NUM if c in X.columns]
-TOP_CAT = [c for c in ['job_role', 'work_mode', 'company_size', 'remote_work'] if c in X.columns]
-print('TOP_NUM:', TOP_NUM)
-print('TOP_CAT:', TOP_CAT)
+# align dtypes: categoricals as category with shared categories
+for c in feats:
+    if str(X[c].dtype) == 'object' or str(X[c].dtype) == 'category':
+        cats = pd.Index(sorted(set(X[c].astype(str)) | set(X_test[c].astype(str))))
+        X[c] = pd.Categorical(X[c].astype(str), categories=cats)
+        X_test[c] = pd.Categorical(X_test[c].astype(str), categories=cats)
 
-# ---- engineered features built from the top raw features ----
-def add_engineered(d):
-    d = d.copy()
-    if 'engagement_score' in d and 'burnout_score' in d:
-        d['f_eng_minus_burnout'] = d['engagement_score'] - d['burnout_score']
-        d['f_eng_over_burnout'] = d['engagement_score'] / (d['burnout_score'] + 1.0)
-        d['f_eng_x_burnout'] = d['engagement_score'] * d['burnout_score']
-    if 'burnout_score' in d and 'overtime_hours_per_week' in d:
-        d['f_burnout_x_overtime'] = d['burnout_score'] * d['overtime_hours_per_week']
-    if 'engagement_score' in d and 'manager_support_score' in d and 'work_life_balance_score' in d:
-        d['f_wellbeing_sum'] = (d['engagement_score'] + d['manager_support_score']
-                                + d['work_life_balance_score'])
-        d['f_wellbeing_mean'] = d['f_wellbeing_sum'] / 3.0
-    if 'salary_hike_percent' in d and 'overtime_hours_per_week' in d:
-        d['f_hike_per_overtime'] = d['salary_hike_percent'] / (d['overtime_hours_per_week'] + 1.0)
-    if 'commute_minutes' in d:
-        d['f_zero_commute'] = (d['commute_minutes'] == 0).astype(int)
-    if 'work_mode' in d and 'overtime_hours_per_week' in d:
-        d['f_overtime_x_onsite'] = d['overtime_hours_per_week'] * (d['work_mode'] == 'Onsite').astype(int)
-    if 'burnout_score' in d and 'work_mode' in d:
-        d['f_burnout_x_onsite'] = d['burnout_score'] * (d['work_mode'] == 'Onsite').astype(int)
-    # extra features from top raw features
-    if 'burnout_score' in d and 'work_life_balance_score' in d:
-        d['f_burnout_over_wlb'] = d['burnout_score'] / (d['work_life_balance_score'] + 1.0)
-        d['f_burnout_x_wlb'] = d['burnout_score'] * d['work_life_balance_score']
-    if 'engagement_score' in d and 'manager_support_score' in d:
-        d['f_eng_x_support'] = d['engagement_score'] * d['manager_support_score']
-        d['f_eng_over_support'] = d['engagement_score'] / (d['manager_support_score'] + 1.0)
-    if 'salary_hike_percent' in d and 'burnout_score' in d:
-        d['f_hike_x_burnout'] = d['salary_hike_percent'] * d['burnout_score']
-    if 'commute_minutes' in d and 'overtime_hours_per_week' in d:
-        d['f_commute_x_overtime'] = d['commute_minutes'] * d['overtime_hours_per_week']
-    if 'commute_minutes' in d and 'burnout_score' in d:
-        d['f_commute_x_burnout'] = d['commute_minutes'] * d['burnout_score']
-    if 'manager_support_score' in d and 'work_life_balance_score' in d:
-        d['f_support_x_wlb'] = d['manager_support_score'] * d['work_life_balance_score']
-    if 'engagement_score' in d and 'salary_hike_percent' in d:
-        d['f_eng_x_hike'] = d['engagement_score'] * d['salary_hike_percent']
-    if 'overtime_hours_per_week' in d and 'work_life_balance_score' in d:
-        d['f_overtime_over_wlb'] = d['overtime_hours_per_week'] / (d['work_life_balance_score'] + 1.0)
-    return d
+print('n features:', len(feats))
 
-X = add_engineered(X)
-X_test = add_engineered(X_test)
-print('shape after engineered:', X.shape, 'test:', X_test.shape)
+params = dict(
+    objective='binary',
+    metric='auc',
+    learning_rate=0.05,
+    num_leaves=63,
+    min_child_samples=50,
+    feature_fraction=0.8,
+    bagging_fraction=0.8,
+    bagging_freq=1,
+    lambda_l2=1.0,
+    n_jobs=-1,
+    verbose=-1,
+    seed=42,
+)
 
 skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-folds = list(skf.split(X, y))
+oof = np.zeros(len(X))
+pred = np.zeros(len(X_test))
+folds = []
 
-def make_model():
-    # params copied EXACTLY from the current solution - unchanged
-    return xgb.XGBClassifier(
-        max_depth=2, learning_rate=0.1, n_estimators=300,
-        tree_method='hist', n_jobs=-1, eval_metric='auc',
-        enable_categorical=True, random_state=42
-    )
+for i, (tr, va) in enumerate(skf.split(X, y)):
+    dtr = lgb.Dataset(X.iloc[tr], y[tr])
+    dva = lgb.Dataset(X.iloc[va], y[va])
+    m = lgb.train(params, dtr, num_boost_round=3000, valid_sets=[dva],
+                  callbacks=[lgb.early_stopping(100, verbose=False)])
+    oof[va] = m.predict(X.iloc[va], num_iteration=m.best_iteration)
+    pred += m.predict(X_test, num_iteration=m.best_iteration) / 5
+    a = roc_auc_score(y[va], oof[va])
+    folds.append(a)
+    print(f'fold {i+1}: auc={a:.6f} best_iter={m.best_iteration}')
 
-def te_fit_transform(Xtr, ytr, Xva, cols, smooth=20.0):
-    prior = ytr.mean()
-    inner = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-    for c in cols:
-        oof_enc = np.full(len(Xtr), np.nan)
-        for itr, iva in inner.split(Xtr, ytr):
-            g = pd.DataFrame({'k': Xtr[c].astype(str).values[itr], 'y': ytr[itr]}) \
-                  .groupby('k')['y'].agg(['sum', 'count'])
-            enc = (g['sum'] + prior * smooth) / (g['count'] + smooth)
-            oof_enc[iva] = pd.Series(Xtr[c].astype(str).values[iva]).map(enc).values
-        oof_enc = np.where(np.isnan(oof_enc), prior, oof_enc)
-        Xtr[f'te_{c}'] = oof_enc
+cv = roc_auc_score(y, oof)
+print('fold aucs:', [round(f, 6) for f in folds])
+print(f'FINAL_OOF: roc_auc {cv:.6f}')
 
-        g = pd.DataFrame({'k': Xtr[c].astype(str).values, 'y': ytr}) \
-              .groupby('k')['y'].agg(['sum', 'count'])
-        enc = (g['sum'] + prior * smooth) / (g['count'] + smooth)
-        Xva[f'te_{c}'] = pd.Series(Xva[c].astype(str).values).map(enc).fillna(prior).values
-    return Xtr, Xva
-
-def run_cv(df, label, te_cols=None):
-    aucs = []
-    for tr, va in folds:
-        Xtr, Xva = df.iloc[tr].copy(), df.iloc[va].copy()
-        ytr, yva = y[tr], y[va]
-        if te_cols:
-            Xtr, Xva = te_fit_transform(Xtr, ytr, Xva, te_cols)
-        model = make_model()
-        model.fit(Xtr, ytr, verbose=False)
-        p = model.predict_proba(Xva)[:, 1]
-        aucs.append(roc_auc_score(yva, p))
-    aucs = np.array(aucs)
-    print(f'{label}: folds={np.round(aucs,6).tolist()} mean={aucs.mean():.6f}')
-    return aucs
-
-print('\n=== BASELINE (current solution features, unchanged params) ===')
-base_aucs = run_cv(X, 'baseline')
-
-print('\n=== ENGINEERED + TARGET ENCODING (full feature set) ===')
-full_aucs = run_cv(X, 'eng+TE', te_cols=TOP_CAT)
-
-print('\n=== SHUFFLED-LABEL CONTROL (engineered + TE) ===')
-y_orig = y.copy()
-rng = np.random.RandomState(0)
-y = rng.permutation(y)
-ctrl_aucs = run_cv(X, 'control', te_cols=TOP_CAT)
-y = y_orig
-
-print('\n=== SUMMARY ===')
-d = full_aucs - base_aucs
-print(f'baseline mean={base_aucs.mean():.6f}')
-print(f'eng+TE   mean={full_aucs.mean():.6f} delta={d.mean():+.6f} '
-      f'folds_improved={int((d>0).sum())}/5')
-print('control mean AUC (should be ~0.5): %.6f' % ctrl_aucs.mean())
-
-# ---- final model on full train -> submission ----
-print('\n=== FINAL FIT ON FULL TRAIN ===')
-Xf, Xtf = X.copy(), X_test.copy()
-Xf, Xtf = te_fit_transform(Xf, y, Xtf, TOP_CAT)
-final = make_model()
-final.fit(Xf, y, verbose=False)
-preds = final.predict_proba(Xtf)[:, 1]
-
-sub = pd.DataFrame({'id': test[test.columns[0]].values, target: preds})
+sub = pd.DataFrame({id_col: test[id_col], target: pred})
 sub.to_csv('submission.csv', index=False)
-print('submission written:', sub.shape)
 print(sub.head())
-print('pred mean: %.6f' % preds.mean())
-print('FINAL_OOF: AUC %.6f' % full_aucs.mean())
+print('submission shape:', sub.shape)

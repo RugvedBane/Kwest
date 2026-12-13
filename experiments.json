@@ -62,5 +62,11 @@
         "description": "LGBM + LR",
         "score": "0.945799",
         "notes": "The score is the oof score not leaderboard and added 15 more features on top of strong features"
+    },
+    {
+        "comp_slug": "playground-series-s6e12",
+        "description": "Lgbm baseline",
+        "score": "0.83665",
+        "notes": "5-fold CV"
     }
 ]
