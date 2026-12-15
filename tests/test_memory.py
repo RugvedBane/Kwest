@@ -95,3 +95,16 @@ def test_get_memory_context_handles_missing_file(tmp_path, monkeypatch):
     result = memory.get_memory_context('competition-a')
 
     assert result == "No experiments logged yet."
+
+
+def test_get_memory_context_handles_corrupted_json(tmp_path, monkeypatch):
+    """tests whether the get_memory_context function handles corrupted json"""
+
+    file_path = tmp_path / 'experiments.json'
+    file_path.write_text("{invalid json")
+
+    monkeypatch.setattr(memory, "EXPERIMENTS_FILE", str(file_path))
+
+    result = memory.get_memory_context('competition-a')
+
+    assert result == "No experiments logged yet."
