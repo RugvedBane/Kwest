@@ -83,3 +83,15 @@ def test_get_memory_context_returns_last_five(tmp_path, monkeypatch):
     assert "Experiment 1" not in result
     for i in range(2, 7):
         assert f"Experiment {i}" in result
+
+
+def test_get_memory_context_handles_missing_file(tmp_path, monkeypatch):
+    """tests whether the get_memory_context function handles the missing experiment file"""
+
+    file_path = tmp_path / 'missing.json'
+
+    monkeypatch.setattr(memory, 'EXPERIMENTS_FILE', str(file_path))
+
+    result = memory.get_memory_context('competition-a')
+
+    assert result == "No experiments logged yet."
