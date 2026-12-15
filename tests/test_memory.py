@@ -108,3 +108,15 @@ def test_get_memory_context_handles_corrupted_json(tmp_path, monkeypatch):
     result = memory.get_memory_context('competition-a')
 
     assert result == "No experiments logged yet."
+
+
+def test_save_experiment_appends_and_keeps_history(tmp_path, monkeypatch):
+    """tests whether saving twice keeps the first experiment (history is not overwritten)."""
+    file_path = tmp_path / 'experiments.json'
+    monkeypatch.setattr(memory, 'EXPERIMENTS_FILE', str(file_path))
+
+    memory.save_experiment('comp-a', 'first', 0.9, 'n1')
+    memory.save_experiment('comp-b', 'second', 0.8, 'n2')
+
+    data = json.loads(file_path.read_text())
+    assert [e['description'] for e in data] == ['first', 'second']
