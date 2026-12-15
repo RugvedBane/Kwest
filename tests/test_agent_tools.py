@@ -35,3 +35,24 @@ def test_falls_back_to_sample_submission_without_test(data_folder):
     assert agent_tools.detect_target_column() == 'fraud'
 
 
+def test_sample_fallback_ignores_id_case_insentitively(data_folder):
+    write_csv(data_folder, 'train.csv', ['Id', 'f1', 'fraud'])
+    write_csv(data_folder, 'sample_submission.csv', ['Id','fraud'])
+
+    assert agent_tools.detect_target_column() == 'fraud'
+
+
+def test_falls_back_when_train_test_diffe_by_multiple_columns(data_folder):
+    write_csv(data_folder, 'train.csv', ['id', 'f1', 'target', 'extra'])
+    write_csv(data_folder, 'test.csv', ['id', 'f1'])
+    write_csv(data_folder, 'sample_submission.csv', ['id', 'target'])
+
+    assert agent_tools.detect_target_column() == 'target'
+
+
+def test_raises_when_target_cannot_be_detected(data_folder):
+    write_csv(data_folder, 'train.csv', ['id', 'f1', 'target', 'extra'])
+    write_csv(data_folder, 'test.csv', ['id', 'f1'])
+
+    with pytest.raises(ValueError):
+        agent_tools.detect_target_column()
