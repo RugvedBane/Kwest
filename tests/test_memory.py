@@ -31,8 +31,8 @@ def test_save_experiment(tmp_path, monkeypatch):
 
 
 def test_get_memory_context_filters_competition(tmp_path, monkeypatch):
-    """tets whether the get_memory_context fucntion returns the correct competiton experiments."""
-    
+    """tests whether the get_memory_context fucntion returns the correct competiton experiments."""
+
     file_path = tmp_path / 'experiments.json'
 
     experiments = [
@@ -57,3 +57,29 @@ def test_get_memory_context_filters_competition(tmp_path, monkeypatch):
 
     assert "Experiment A" in result
     assert "Experiment B" not in result
+
+
+def test_get_memory_context_returns_last_five(tmp_path, monkeypatch):
+    """tests whether the get_memory_context function returns the last 5 experiments"""
+
+    file_path = tmp_path / 'experiments.json'
+
+    experiments = [
+        {
+            'comp_slug': 'competition-a',
+            'description': f'Experiment {i}',
+            'score': 0.8,
+            'notes': 'Test'
+        }
+        for i in range(7)
+    ]
+
+    file_path.write_text(json.dumps(experiments))
+    monkeypatch.setattr(memory, 'EXPERIMENTS_FILE', str(file_path))
+
+    result = memory.get_memory_context('competition-a')
+
+    assert "Experiment 0" not in result
+    assert "Experiment 1" not in result
+    for i in range(2, 7):
+        assert f"Experiment {i}" in result
