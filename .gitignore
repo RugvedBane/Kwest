@@ -19,3 +19,8 @@ solutions/*/output/
 solutions/*/kernel-metadata.json
 
 .streamlit/secrets.toml
+
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
