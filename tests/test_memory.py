@@ -140,3 +140,18 @@ def test_get_memory_context_unknown_competition(tmp_path, monkeypatch):
     monkeypatch.setattr(memory, 'EXPERIMENTS_FILE', str(file_path))
 
     assert memory.get_memory_context('does-not-exits') == 'No experiments logged yet.'
+
+
+def test_save_then_get_memory_context_round_trip(tmp_path, monkeypatch):
+    """integration-style: what save_experiment writes, get_memory_context returns with score and notes."""
+
+    file_path = tmp_path / 'experiments.json'
+    monkeypatch.setattr(memory, 'EXPERIMENTS_FILE', str(file_path))
+
+    memory.save_experiment('comp-a', 'LightGBM baseline', 0.947, 'shallow leaves')
+
+    result = memory.get_memory_context('comp-a')
+
+    assert 'LightGBM baseline' in result
+    assert '0.947' in result
+    assert 'shallow leaves' in result
