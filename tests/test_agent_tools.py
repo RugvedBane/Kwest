@@ -1,5 +1,5 @@
 """
-tests for detect_target_column in agents_tool.py.
+Tests for detect_target_column in agent_tools.py.
 It finds the target as the column in train.csv that is not in test.csv.
 """
 
@@ -13,18 +13,19 @@ import agent_tools
 
 
 def write_csv(folder, name, columns):
-    """write a tiny csv with the given columns and 2 rows."""
+    """Write a tiny csv with the given columns and 2 rows."""
     pd.DataFrame({c: [1, 2] for c in columns}).to_csv(folder / name, index=False)
 
 
 @pytest.fixture
 def data_folder(tmp_path, monkeypatch):
-    """points agent_tools at an empty temp data folder."""
+    """Points agent_tools at an empty temp data folder."""
     monkeypatch.setattr(agent_tools, "DATA_FOLDER", str(tmp_path))
     return tmp_path
 
 
 def test_detects_column_missing_from_test(data_folder):
+    """Checks that the target column is identified when it is missing from test.csv."""
     write_csv(data_folder, 'train.csv', ['id', 'f1', 'f2', 'target'])
     write_csv(data_folder, 'test.csv', ['id', 'f1', 'f2'])
 
@@ -32,20 +33,23 @@ def test_detects_column_missing_from_test(data_folder):
 
 
 def test_falls_back_to_sample_submission_without_test(data_folder):
+    """Checks that the target column is identified when test.csv is missing."""
     write_csv(data_folder, 'train.csv', ['id', 'f1', 'fraud'])
     write_csv(data_folder, 'sample_submission.csv', ['id','fraud'])
 
     assert agent_tools.detect_target_column() == 'fraud'
 
 
-def test_sample_fallback_ignores_id_case_insentitively(data_folder):
+def test_sample_fallback_ignores_id_case_insensitively(data_folder):
+    """Checks that the target column is identified when naming is inconsistant."""
     write_csv(data_folder, 'train.csv', ['Id', 'f1', 'fraud'])
     write_csv(data_folder, 'sample_submission.csv', ['Id','fraud'])
 
     assert agent_tools.detect_target_column() == 'fraud'
 
 
-def test_falls_back_when_train_test_diffe_by_multiple_columns(data_folder):
+def test_falls_back_when_train_test_differs_by_multiple_columns(data_folder):
+    """Checks that the target column is identified when train.csv and test.csv differs by multiple columns."""
     write_csv(data_folder, 'train.csv', ['id', 'f1', 'target', 'extra'])
     write_csv(data_folder, 'test.csv', ['id', 'f1'])
     write_csv(data_folder, 'sample_submission.csv', ['id', 'target'])
@@ -54,6 +58,7 @@ def test_falls_back_when_train_test_diffe_by_multiple_columns(data_folder):
 
 
 def test_raises_when_target_cannot_be_detected(data_folder):
+    """Checks that ValueError is raised when target cannot be detected."""
     write_csv(data_folder, 'train.csv', ['id', 'f1', 'target', 'extra'])
     write_csv(data_folder, 'test.csv', ['id', 'f1'])
 
@@ -120,7 +125,7 @@ def test_explicit_task_overrides_auto_detection():
     assert task == 'regression'
 
 
-def test_regresion_task_is_standardized():
+def test_regression_task_is_standardized():
     """tests whether regression task is standardized in _prepare target function."""
     _task, _y, Y, _k, _classes = agent_tools._prepare_target(pd.Series([1.5, 2.5, 3.5, 4.5]))
 
