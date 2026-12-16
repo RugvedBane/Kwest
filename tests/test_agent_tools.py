@@ -110,3 +110,19 @@ def test_many_unique_integers_is_regression():
 
     assert task == 'regression'
 
+
+def test_explicit_task_overrides_auto_detection():
+    """tests whether explicit task overrides auto detection in _prepare target function."""
+    task, *_ = agent_tools._prepare_target(pd.Series([0, 1, 2, 3, 4, 5]), task='regression')
+
+    assert task == 'regression'
+
+
+def test_regresion_task_is_standardized():
+    """tests whether regression task is standardized in _prepare target function."""
+    _task, _y, Y, _k, _classes = agent_tools._prepare_target(pd.Series([1.5, 2.5, 3.5, 4.5]))
+
+    assert Y.shape == (4, 1)
+    assert Y.mean() == pytest.approx(0, abs=1e-6)
+    assert Y.std() == pytest.approx(1, abs=1e-6)
+
