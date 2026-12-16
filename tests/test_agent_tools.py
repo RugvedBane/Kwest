@@ -3,7 +3,6 @@ tests for detect_target_column in agents_tool.py.
 It finds the target as the column in train.csv that is not in test.csv.
 """
 
-import numpy as np
 import pandas as pd
 import pytest
 
