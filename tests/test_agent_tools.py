@@ -3,6 +3,7 @@ tests for detect_target_column in agents_tool.py.
 It finds the target as the column in train.csv that is not in test.csv.
 """
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -124,4 +125,30 @@ def test_regresion_task_is_standardized():
     assert Y.shape == (4, 1)
     assert Y.mean() == pytest.approx(0, abs=1e-6)
     assert Y.std() == pytest.approx(1, abs=1e-6)
+
+
+def test_score_binary_perfect_predictions_gives_auc_one():
+    """Checks that perfect binary classification predictions produce an AUC score of 1.0."""
+    y = np.array([0, 0, 1, 1])
+    pred = np.array([[0.1], [0.2], [0.8], [0.9]])
+
+    assert agent_tools._score("binary", y, pred, 2) == pytest.approx(1.0)
+
+
+def test_score_regression_worse_predictions_score_lower():
+    """Checks that accurate regression predictions receive a higher score than inaccurate predictions."""
+    y = np.array([1.0, 2.0, 3.0])
+    good = np.array([[1.0], [2.0], [3.0]])
+    bad = np.array([[3.0], [2.0], [1.0]])
+
+    assert agent_tools._score('regression', y, good, 1) > agent_tools._score('regression', y, bad, 1)
+
+
+def test_score_multiclass_confident_correct_beats_unsure():
+    """Checks that confident, correct multiclass predictions score higher than uncertain predictions."""
+    y = np.array([0, 1, 2])
+    confident = np.eye(3) * 0.85 + 0.05
+    unsure = np.full((3, 3), 1 / 3)
+
+    assert agent_tools._score('multiclass', y, confident, 3) > agent_tools._score('multiclass', y, unsure, 3)
 
