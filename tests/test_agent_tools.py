@@ -3,6 +3,7 @@ tests for detect_target_column in agents_tool.py.
 It finds the target as the column in train.csv that is not in test.csv.
 """
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -89,7 +90,23 @@ def test_few_integer_values_is_multiclass():
 
 
 def test_string_labels_keep_class_names():
+    """tests whether _prepare target function preserves the class names."""
     task, _y, _Y, _k, classes = agent_tools._prepare_target(pd.Series(['cat', 'dog', 'bird', 'cat']))
 
     assert task == 'multiclass'
     assert sorted(classes) == ['bird', 'cat', 'dog']
+
+
+def test_float_values_is_regression():
+    """tests whether  _prepare target function correctly identifies float values as regression task."""
+    task, *_ = agent_tools._prepare_target(pd.Series([0.5, 1.2, 4.3, 2.2]))
+
+    assert task == 'regression'
+
+
+def test_many_unique_integers_is_regression():
+    """tests whether _prepare target function correctly identifies many unique integers as regression task."""
+    task, *_ = agent_tools._prepare_target(pd.Series(range(70)))
+
+    assert task == 'regression'
+
