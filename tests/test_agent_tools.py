@@ -56,3 +56,40 @@ def test_raises_when_target_cannot_be_detected(data_folder):
 
     with pytest.raises(ValueError):
         agent_tools.detect_target_column()
+
+
+"""
+tests for _prepare_target and _score in the agent_tools.py.
+_prepare_target decides the task type (and so the metric), _score compares models.
+"""
+
+def test_two_unique_values_is_binary():
+    """tests whether _prepare target function correctly classifies binary classification."""
+    task, y, _Y, k, _classes = agent_tools._prepare_target(pd.Series([0, 1, 0, 1, 1]))
+
+    assert task == 'binary'
+    assert k == 2
+    assert set(y) == {0, 1}
+
+
+def test_bool_column_is_binary_not_regression():
+    """tests whether _prepare target function correctly identifies binary classification with target as boolean."""
+    task, *_ = agent_tools._prepare_target(pd.Series([True, False, True, False]))
+
+    assert task == 'binary'
+
+
+def test_few_integer_values_is_multiclass():
+    """tests whether _prepare target function correctly identifies multiclass classification."""
+    task, _y, Y, k, _classes = agent_tools._prepare_target(pd.Series([0, 1, 2, 0, 1, 2]))
+
+    assert k == 3
+    assert task == 'multiclass'
+    assert Y.shape == (6, 3)
+
+
+def test_string_labels_keep_class_names():
+    task, _y, _Y, _k, classes = agent_tools._prepare_target(pd.Series(['cat', 'dog', 'bird', 'cat']))
+
+    assert task == 'multiclass'
+    assert sorted(classes) == ['bird', 'cat', 'dog']
