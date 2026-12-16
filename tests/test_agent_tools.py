@@ -3,6 +3,8 @@ tests for detect_target_column in agents_tool.py.
 It finds the target as the column in train.csv that is not in test.csv.
 """
 
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -152,3 +154,30 @@ def test_score_multiclass_confident_correct_beats_unsure():
 
     assert agent_tools._score('multiclass', y, confident, 3) > agent_tools._score('multiclass', y, unsure, 3)
 
+
+"""
+tests for get_kaggle_username in agent_tools.py.
+"""
+
+def test_env_var_takes_priority(tmp_path, monkeypatch):
+    (tmp_path / 'kaggle.json').write_text(json.dumps({'username': 'from_file'}))
+    monkeypatch.setenv("KAGGLE_CONFIG_DIR", str(tmp_path))
+    monkeypatch.setenv('KAGGLE_USERNAME', 'from_env')
+
+    assert agent_tools.get_kaggle_username() == 'from_env'
+
+
+def test_reads_username_from_kaggle_json(tmp_path, monkeypatch):
+    (tmp_path / 'kaggle.json').write_text(json.dumps({'username': 'from_file'}))
+    monkeypatch.delenv('KAGGLE_USERNAME', raising=False)
+    monkeypatch.setenv('KAGGLE_CONFIG_DIR', str(tmp_path))
+
+    assert agent_tools.get_kaggle_username() == 'from_file'
+
+
+def test_raises_when_no_credentials(tmp_path, monkeypatch):
+    monkeypatch.delenv('KAGGLE_USERNAME', raising=False)
+    monkeypatch.setenv('KAGGLE_CONFIG_DIR', str(tmp_path))
+
+    with pytest.raises(RuntimeError):
+        agent_tools.get_kaggle_username()
