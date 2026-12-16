@@ -35,7 +35,7 @@ def test_detects_column_missing_from_test(data_folder):
 def test_falls_back_to_sample_submission_without_test(data_folder):
     """Checks that the target column is identified when test.csv is missing."""
     write_csv(data_folder, 'train.csv', ['id', 'f1', 'fraud'])
-    write_csv(data_folder, 'sample_submission.csv', ['id','fraud'])
+    write_csv(data_folder, 'sample_submission.csv', ['id', 'fraud'])
 
     assert agent_tools.detect_target_column() == 'fraud'
 
@@ -72,7 +72,7 @@ _prepare_target decides the task type (and so the metric), _score compares model
 """
 
 def test_two_unique_values_is_binary():
-    """tests whether _prepare target function correctly classifies binary classification."""
+    """Tests whether _prepare target function correctly classifies binary classification."""
     task, y, _Y, k, _classes = agent_tools._prepare_target(pd.Series([0, 1, 0, 1, 1]))
 
     assert task == 'binary'
@@ -81,14 +81,14 @@ def test_two_unique_values_is_binary():
 
 
 def test_bool_column_is_binary_not_regression():
-    """tests whether _prepare target function correctly identifies binary classification with target as boolean."""
+    """Tests whether _prepare target function correctly identifies binary classification with target as boolean."""
     task, *_ = agent_tools._prepare_target(pd.Series([True, False, True, False]))
 
     assert task == 'binary'
 
 
 def test_few_integer_values_is_multiclass():
-    """tests whether _prepare target function correctly identifies multiclass classification."""
+    """Tests whether _prepare target function correctly identifies multiclass classification."""
     task, _y, Y, k, _classes = agent_tools._prepare_target(pd.Series([0, 1, 2, 0, 1, 2]))
 
     assert k == 3
@@ -97,7 +97,7 @@ def test_few_integer_values_is_multiclass():
 
 
 def test_string_labels_keep_class_names():
-    """tests whether _prepare target function preserves the class names."""
+    """Tests whether _prepare target function preserves the class names."""
     task, _y, _Y, _k, classes = agent_tools._prepare_target(pd.Series(['cat', 'dog', 'bird', 'cat']))
 
     assert task == 'multiclass'
@@ -105,28 +105,28 @@ def test_string_labels_keep_class_names():
 
 
 def test_float_values_is_regression():
-    """tests whether  _prepare target function correctly identifies float values as regression task."""
+    """Tests whether  _prepare target function correctly identifies float values as regression task."""
     task, *_ = agent_tools._prepare_target(pd.Series([0.5, 1.2, 4.3, 2.2]))
 
     assert task == 'regression'
 
 
 def test_many_unique_integers_is_regression():
-    """tests whether _prepare target function correctly identifies many unique integers as regression task."""
+    """Tests whether _prepare target function correctly identifies many unique integers as regression task."""
     task, *_ = agent_tools._prepare_target(pd.Series(range(70)))
 
     assert task == 'regression'
 
 
 def test_explicit_task_overrides_auto_detection():
-    """tests whether explicit task overrides auto detection in _prepare target function."""
+    """Tests whether explicit task overrides auto detection in _prepare target function."""
     task, *_ = agent_tools._prepare_target(pd.Series([0, 1, 2, 3, 4, 5]), task='regression')
 
     assert task == 'regression'
 
 
 def test_regression_task_is_standardized():
-    """tests whether regression task is standardized in _prepare target function."""
+    """Tests whether regression task is standardized in _prepare target function."""
     _task, _y, Y, _k, _classes = agent_tools._prepare_target(pd.Series([1.5, 2.5, 3.5, 4.5]))
 
     assert Y.shape == (4, 1)
@@ -165,6 +165,7 @@ tests for get_kaggle_username in agent_tools.py.
 """
 
 def test_env_var_takes_priority(tmp_path, monkeypatch):
+    """Checks that environment variable takes priority over kaggle.json file."""
     (tmp_path / 'kaggle.json').write_text(json.dumps({'username': 'from_file'}))
     monkeypatch.setenv("KAGGLE_CONFIG_DIR", str(tmp_path))
     monkeypatch.setenv('KAGGLE_USERNAME', 'from_env')
@@ -173,6 +174,7 @@ def test_env_var_takes_priority(tmp_path, monkeypatch):
 
 
 def test_reads_username_from_kaggle_json(tmp_path, monkeypatch):
+    """Checks that kaggle username is retrieved from kaggle.json when environment variable is missing."""
     (tmp_path / 'kaggle.json').write_text(json.dumps({'username': 'from_file'}))
     monkeypatch.delenv('KAGGLE_USERNAME', raising=False)
     monkeypatch.setenv('KAGGLE_CONFIG_DIR', str(tmp_path))
@@ -181,8 +183,10 @@ def test_reads_username_from_kaggle_json(tmp_path, monkeypatch):
 
 
 def test_raises_when_no_credentials(tmp_path, monkeypatch):
+    """Checks that RuntimeError is raised when there are no credentials."""
     monkeypatch.delenv('KAGGLE_USERNAME', raising=False)
     monkeypatch.setenv('KAGGLE_CONFIG_DIR', str(tmp_path))
 
     with pytest.raises(RuntimeError):
         agent_tools.get_kaggle_username()
+
