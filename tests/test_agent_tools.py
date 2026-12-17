@@ -413,3 +413,36 @@ def test_submit_to_competition_missing_submission_file(tmp_path, monkeypatch):
     })
 
     assert 'submission.csv not found' in result
+
+
+@pytest.fixture
+def submission_files(tmp_path, monkeypatch):
+    monkeypatch.setattr(agent_tools, "COMP_SLUG", 'test-comp')
+    monkeypatch.setattr(agent_tools, "__file__", str(tmp_path / "agent_tools.py"))
+
+    output_folder = tmp_path / 'solutions' / 'test-comp' / 'output'
+    output_folder.mkdir(parents=True)
+
+    sample_folder = tmp_path / 'comp_data' / 'test-comp'
+    sample_folder.mkdir(parents=True)
+
+    submission_path = output_folder / 'submission.csv'
+    sample_path = sample_folder / 'sample_submission.csv'
+
+    return submission_path, sample_path
+
+
+def test_submit_to_competition_missing_sample_file(submission_files):
+    submission_path, sample_path = submission_files
+
+    pd.DataFrame({'id': [1], 'target': [0]}).to_csv(
+        submission_path, index=False
+    )
+
+    result = agent_tools.submit_to_competition.invoke({
+        'message': 'Test submission'
+    })
+
+    assert 'sample_submission.csv not found' in result
+
+
