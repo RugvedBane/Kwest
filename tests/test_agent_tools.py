@@ -433,6 +433,7 @@ def submission_files(tmp_path, monkeypatch):
 
 
 def test_submit_to_competition_missing_sample_file(submission_files):
+    """Checks whether submit_to_competition function returns expected message for no sample_submission.csv found."""
     submission_path, _sample_path = submission_files
 
     pd.DataFrame({'id': [1], 'target': [0]}).to_csv(
@@ -447,6 +448,7 @@ def test_submit_to_competition_missing_sample_file(submission_files):
 
 
 def test_submit_to_competiton_column_mismatch(submission_files):
+    """Checks whether submit_to_competition function correctly identifies column mismatch."""
     submission_path, sample_path = submission_files
 
     pd.DataFrame({'id': [1], 'prediction': [0]}).to_csv(
@@ -465,6 +467,7 @@ def test_submit_to_competiton_column_mismatch(submission_files):
 
 
 def test_submit_to_competitoon_row_count_mismatch(submission_files):
+    """Checks whether submit_to_competition function correctly identifies row count mismatch."""
     submission_path, sample_path = submission_files
 
     pd.DataFrame({'id': [1], 'target': [0]}).to_csv(
@@ -483,6 +486,7 @@ def test_submit_to_competitoon_row_count_mismatch(submission_files):
 
 
 def test_submit_to_competiton_kaggle_error(submission_files, monkeypatch):
+    """Checks whether submit_to_competition function returns expected error message when kaggle submission failed."""
     from types import SimpleNamespace
 
     submission_path, sample_path = submission_files
@@ -512,6 +516,7 @@ def test_submit_to_competiton_kaggle_error(submission_files, monkeypatch):
 
 
 def test_submit_to_competiton_sucess(submission_files, monkeypatch):
+    """Checks whether submit_to_competition function returns expected error message when kaggle submission is sucessful."""
     from types import SimpleNamespace
 
     submission_path, sample_path = submission_files
