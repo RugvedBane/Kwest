@@ -276,3 +276,57 @@ def test_fit_predict_multiclass(monkeypatch):
         [0.1, 0.7, 0.2],
         [0.2, 0.2, 0.6]
     ]))
+
+
+"""
+Tests for _scan_candidate_features function in agent_tools.py.
+"""
+
+def test_digit_candidate_generates_expected_features():
+    x = pd.DataFrame({
+        'price': [12.75, 20.00, 0.89]
+    })
+
+    candidates = agent_tools._digit_candidates(x, ['price'])
+
+    assert len(candidates) == 5
+
+    assert candidates[0][1].tolist() == [75, 0, 89]
+    assert candidates[1][1].tolist() == [7, 0, 8]
+    assert candidates[2][1].tolist() == [1.0, 2.0, 8.0]
+    assert candidates[3][1].tolist() == [0, 1, 0]
+    assert candidates[4][1].tolist() == [12, 20, 0]
+
+
+def test_digit_candidates_skips_integer_part_with_one_unique_value():
+    x = pd.DataFrame({
+        'price': [12.10, 12.50, 12.90]
+    })
+
+    candidates = agent_tools._digit_candidates(x, ['price'])
+
+    assert len(candidates) == 4
+
+
+def test_digit_candidate_skips_high_cardinality_integer_part():
+    x = pd.DataFrame({
+        'price': [float(i) for i in range(1, 102)]
+    })
+
+    candidates = agent_tools._digit_candidates(x, ["price"])
+
+    assert len(candidates) == 4
+
+
+def test_digit_candidates_handles_multiple_columns():
+    x = pd.DataFrame({
+        'price': [12.75, 20.00],
+        'discount': [5.50, 8.25]
+    })
+
+    candidates = agent_tools._digit_candidates(
+        x, ["price", "discount"]
+    )
+
+    assert len(candidates) == 10
+
