@@ -330,3 +330,61 @@ def test_digit_candidates_handles_multiple_columns():
 
     assert len(candidates) == 10
 
+
+"""
+Test for set_comp_slug function in agent_tools.py.
+"""
+
+def test_set_comp_slug_updates_global_variable():
+    agent_tools.set_comp_slug('playground-series-s6e11')
+
+    assert agent_tools.COMP_SLUG == 'playground-series-s6e11'
+
+
+"""
+Tests for get_current_solution function in agent_tools.py.
+"""
+
+def test_get_current_solution_reads_existing_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(agent_tools, 'COMP_SLUG', 'test-comp')
+
+    solution_dir = tmp_path / 'solutions' / 'test-comp'
+    solution_dir.mkdir(parents=True)
+
+    solution_file = solution_dir / 'solution.py'
+    solution_file.write_text("print('hello Kwest')", encoding='utf-8')
+
+    monkeypatch.setattr(agent_tools.os.path, "abspath", lambda _: str(tmp_path / "agent_tools.py"))
+    result = agent_tools.get_current_solution.invoke({})
+
+    assert result == "print('hello Kwest')"
+
+
+def test_get_current_solution_handles_missing_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(agent_tools, 'COMP_SLUG', 'test-comp')
+    
+    monkeypatch.setattr(agent_tools.os.path, "abspath", lambda _: str(tmp_path / "agent_tools.py"))
+
+    result = agent_tools.get_current_solution.invoke({})
+
+    assert result == 'No solution file exists for this competition yet.'
+
+
+def test_get_current_solution_reads_correct_competition(tmp_path, monkeypatch):
+    monkeypatch.setattr(agent_tools, 'COMP_SLUG', 'competition-b')
+
+    comp_a = tmp_path / 'solutions' / 'competition-a'
+    comp_b = tmp_path / 'solutions' / 'competition-b'
+
+    comp_a.mkdir(parents=True)
+    comp_b.mkdir(parents=True)
+
+    (comp_a / "solution.py").write_text("solution A", encoding="utf-8")
+    (comp_b / "solution.py").write_text("solution B", encoding="utf-8")
+
+    monkeypatch.setattr(agent_tools.os.path, "abspath", lambda _: str(tmp_path / "agent_tools.py"))
+
+    result = agent_tools.get_current_solution.invoke({})
+
+    assert result == "solution B"
+
