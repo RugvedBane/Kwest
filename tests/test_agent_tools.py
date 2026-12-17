@@ -190,3 +190,89 @@ def test_raises_when_no_credentials(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError):
         agent_tools.get_kaggle_username()
 
+
+
+"""
+Tests for _fit_predict function in agent_tools.py.
+"""
+
+
+def test_fit_predict_regressor(monkeypatch):
+    class MockRegressor:
+        def __init__(self, **kwargs):
+            pass
+
+        def fit(self, X, y):
+            return self
+
+        def predict(self, X):
+            return np.array([1.5, 2.5, 3.5])
+
+    monkeypatch.setattr(agent_tools.lgb, "LGBMRegressor", MockRegressor)
+
+    Xtr = pd.DataFrame({'feature': [1, 2, 3]})
+    ytr = np.array([1.0, 2.0, 3.0])
+    Xva = pd.DataFrame({'feature': [4, 5, 6]})
+
+    pred = agent_tools._fit_predict('regression', Xtr, ytr, Xva)
+
+    assert pred.shape == (3, 1)
+    assert np.array_equal(pred[:, 0], [1.5, 2.5, 3.5])
+
+
+def test_fit_predict_binary(monkeypatch):
+    class MockClassifier:
+        def __init__(self, **kwargs):
+            pass
+
+        def fit(self, X, y):
+            return self
+
+        def predict_proba(self, X):
+            return np.array([
+                [0.9, 0.1],
+                [0.2, 0.8],
+                [0.7, 0.3]
+            ])
+
+    monkeypatch.setattr(agent_tools.lgb, "LGBMClassifier", MockClassifier)
+
+    Xtr = pd.DataFrame({'feature': [1, 2, 3]})
+    ytr = np.array([0, 1, 0])
+    Xva = pd.DataFrame({'feature': [4, 5, 6]})
+
+    pred = agent_tools._fit_predict('binary', Xtr, ytr, Xva)
+
+    assert pred.shape == (3, 1)
+    assert np.array_equal(pred[:, 0], [0.1, 0.8, 0.3])
+
+
+def test_fit_predict_multiclass(monkeypatch):
+    class MockClassifier:
+        def __init__(self, **kwargs):
+            pass
+
+        def fit(self, X, y):
+            return self
+
+        def predict_proba(self, X):
+            return np.array([
+                [0.8, 0.1, 0.1],
+                [0.1, 0.7, 0.2],
+                [0.2, 0.2, 0.6]
+            ])
+
+    monkeypatch.setattr(agent_tools.lgb, "LGBMClassifier", MockClassifier)
+
+    Xtr = pd.DataFrame({"feature": [1, 2, 3]})
+    ytr = np.array([0, 1, 0])
+    Xva = pd.DataFrame({"feature": [4, 5, 6]})
+
+    pred = agent_tools._fit_predict('multiclass', Xtr, ytr, Xva)
+
+    assert pred.shape == (3, 3)
+    assert np.array_equal(pred, np.array([
+        [0.8, 0.1, 0.1],
+        [0.1, 0.7, 0.2],
+        [0.2, 0.2, 0.6]
+    ]))
