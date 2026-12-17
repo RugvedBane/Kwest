@@ -606,7 +606,7 @@ def _scan_candidate_features(X, task, y, Y, k, ranked_feats, max_feats=20):
     floats = [f for f in ranked if pd.api.types.is_float_dtype(X[f]) and X[f].nunique() > 50][:4]
     nums = [f for f in top if pd.api.types.is_numeric_dtype(X[f]) and X[f].nunique() > 2][:4]
     cats = [f for f in top if str(X[f].dtype) == "category"][:2]
-    cand = []  # (expression, values)
+    cand = []
 
     for a, b in combinations(nums, 2):
         cand += [(f"{d(a)} * {d(b)}", X[a] * X[b]),
@@ -615,7 +615,6 @@ def _scan_candidate_features(X, task, y, Y, k, ranked_feats, max_feats=20):
 
     for c in cats:
         s = X[c].astype(str)
-        # levels whose target behaviour differs most from average (any task type)
         g = pd.DataFrame(Y).groupby(s.values)
         dev = ((g.mean() - Y.mean(0)).abs() / (Y.std(0) + 1e-9)).max(axis=1)
         dev = dev[g.size() >= 0.01 * len(X)].sort_values(ascending=False)
@@ -643,12 +642,11 @@ def _scan_candidate_features(X, task, y, Y, k, ranked_feats, max_feats=20):
     cand = prepared
 
     base = score(X)
-    noise = float(np.std([base, score(X, seed=1), score(X, seed=2)]))   # run-to-run noise of this scan
-    gate = max(3 * noise, 3e-3 * abs(base))            # a feature must beat the noise AND a minimum lift
+    noise = float(np.std([base, score(X, seed=1), score(X, seed=2)]))
+    gate = max(3 * noise, 3e-3 * abs(base))
     singles = sorted(((score(X.assign(cand_=v)) - base, e, v) for e, v in cand),
                      key=lambda t: t[0], reverse=True)
 
-    # Greedy forward selection: stop at max_feats, at lift <= 0, or after 3 failures
     F, cur, chosen, fails = X.copy(), base, [], 0
     for lift, e, v in singles:
         if lift <= 0 or len(chosen) >= max_feats or fails >= 3:
