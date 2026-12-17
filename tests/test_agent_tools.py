@@ -399,3 +399,17 @@ def test_get_current_solution_reads_correct_competition(tmp_path, monkeypatch):
 
     assert result == "solution B"
 
+
+"""
+Tests for submit_to_competition function in agent_tools.py.
+"""
+
+def test_submit_to_competition_missing_submission_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(agent_tools, "COMP_SLUG", 'test-comp')
+    monkeypatch.setattr(agent_tools, "__file__", str(tmp_path / "agent_tools.py"))
+
+    result = agent_tools.submit_to_competition.invoke({
+        'message' : 'Test submission'
+    })
+
+    assert 'submission.csv not found' in result
