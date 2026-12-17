@@ -433,7 +433,7 @@ def submission_files(tmp_path, monkeypatch):
 
 
 def test_submit_to_competition_missing_sample_file(submission_files):
-    submission_path, sample_path = submission_files
+    submission_path, _sample_path = submission_files
 
     pd.DataFrame({'id': [1], 'target': [0]}).to_csv(
         submission_path, index=False
@@ -445,4 +445,108 @@ def test_submit_to_competition_missing_sample_file(submission_files):
 
     assert 'sample_submission.csv not found' in result
 
+
+def test_submit_to_competiton_column_mismatch(submission_files):
+    submission_path, sample_path = submission_files
+
+    pd.DataFrame({'id': [1], 'prediction': [0]}).to_csv(
+        submission_path, index=False
+    )
+
+    pd.DataFrame({'id': [1], 'target': [0]}).to_csv(
+        sample_path, index=False
+    )
+
+    result = agent_tools.submit_to_competition.invoke({
+        'message': 'Test submission'
+    })
+
+    assert 'Column mismatch' in result
+
+
+def test_submit_to_competitoon_row_count_mismatch(submission_files):
+    submission_path, sample_path = submission_files
+
+    pd.DataFrame({'id': [1], 'target': [0]}).to_csv(
+        submission_path, index=False
+    )
+    
+    pd.DataFrame({'id': [0, 1], 'target': [0, 1]}).to_csv(
+        sample_path, index=False
+    )
+
+    result = agent_tools.submit_to_competition.invoke({
+        'message': 'Test submission'
+    })
+
+    assert 'Row count mismatch' in result
+
+
+def test_submit_to_competiton_kaggle_error(submission_files, monkeypatch):
+    from types import SimpleNamespace
+
+    submission_path, sample_path = submission_files
+
+    pd.DataFrame({"id": [1], "target": [0]}).to_csv(
+        submission_path, index=False
+    )
+    pd.DataFrame({"id": [1], "target": [0]}).to_csv(
+        sample_path, index=False
+    )
+
+    def mock_run(*args, **kwargs):
+        return SimpleNamespace(
+            returncode=1,
+            stdout="",
+            stderr='kaggle submission failed'
+        )
+
+    monkeypatch.setattr(agent_tools.subprocess, 'run', mock_run)
+
+    result = agent_tools.submit_to_competition.invoke({
+        "message": "Test submission"
+    })
+
+    assert "SUBMISSION FAILED" in result
+    assert "kaggle submission failed" in result
+
+
+def test_submit_to_competiton_sucess(submission_files, monkeypatch):
+    from types import SimpleNamespace
+
+    submission_path, sample_path = submission_files
+
+    pd.DataFrame({"id": [1, 2], "target": [0, 1]}).to_csv(
+        submission_path, index=False
+    )
+    pd.DataFrame({"id": [1, 1], "target": [0, 1]}).to_csv(
+        sample_path, index=False
+    )
+
+    def mock_run(command, **kwargs):
+        assert command[:4] == [
+            "kaggle", "competitions", "submit", "-c"
+        ]
+        assert command[4] == 'test-comp'
+        assert command[5] == '-f'
+        assert command[6] == str(submission_path)
+        assert command[7] == '-m'
+        assert command[8] == 'Test submission'
+
+        return SimpleNamespace(
+            returncode=0,
+            stdout = 'Submission uploaded sucessfully',
+            stderr = ''
+        )
+
+    monkeypatch.setattr(agent_tools.subprocess, 'run', mock_run)
+
+    result = agent_tools.submit_to_competition.invoke({
+            "message": "Test submission"
+    })
+
+    assert 'SUBMISSION UPLOAD ACCEPTED' in result
+    assert 'Competition: test-comp' in result
+    assert 'Rows: 2' in result
+    assert 'Submission uploaded sucessfully' in result
 
