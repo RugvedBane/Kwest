@@ -198,6 +198,7 @@ Tests for _fit_predict function in agent_tools.py.
 
 
 def test_fit_predict_regressor(monkeypatch):
+    """Checks whether _fit_predict function correctly identifies regression task."""
     class MockRegressor:
         def __init__(self, **kwargs):
             pass
@@ -221,6 +222,7 @@ def test_fit_predict_regressor(monkeypatch):
 
 
 def test_fit_predict_binary(monkeypatch):
+    """Checks whether _fit_predict function correctly identifies binary classification task."""
     class MockClassifier:
         def __init__(self, **kwargs):
             pass
@@ -248,6 +250,7 @@ def test_fit_predict_binary(monkeypatch):
 
 
 def test_fit_predict_multiclass(monkeypatch):
+    """Checks whether _fit_predict function correctly identifies multiclass classification task."""
     class MockClassifier:
         def __init__(self, **kwargs):
             pass
@@ -283,6 +286,7 @@ Tests for _scan_candidate_features function in agent_tools.py.
 """
 
 def test_digit_candidate_generates_expected_features():
+    """Checks whether _digit_candidate function returns expected features."""
     x = pd.DataFrame({
         'price': [12.75, 20.00, 0.89]
     })
@@ -299,6 +303,7 @@ def test_digit_candidate_generates_expected_features():
 
 
 def test_digit_candidates_skips_integer_part_with_one_unique_value():
+    """Checks that integer parts with only one unique value are skipped when generating digit candidates."""
     x = pd.DataFrame({
         'price': [12.10, 12.50, 12.90]
     })
@@ -309,6 +314,7 @@ def test_digit_candidates_skips_integer_part_with_one_unique_value():
 
 
 def test_digit_candidate_skips_high_cardinality_integer_part():
+    """Checks whether _digit_candidate function skips the high cardinality integer."""
     x = pd.DataFrame({
         'price': [float(i) for i in range(1, 102)]
     })
@@ -319,6 +325,7 @@ def test_digit_candidate_skips_high_cardinality_integer_part():
 
 
 def test_digit_candidates_handles_multiple_columns():
+    """Checks whether _digit_candidate function handles multiple columns in input."""
     x = pd.DataFrame({
         'price': [12.75, 20.00],
         'discount': [5.50, 8.25]
@@ -336,6 +343,7 @@ Test for set_comp_slug function in agent_tools.py.
 """
 
 def test_set_comp_slug_updates_global_variable():
+    """Checks whether set_comp_slug correctly sets the competition-slug."""
     agent_tools.set_comp_slug('playground-series-s6e11')
 
     assert agent_tools.COMP_SLUG == 'playground-series-s6e11'
@@ -346,6 +354,7 @@ Tests for get_current_solution function in agent_tools.py.
 """
 
 def test_get_current_solution_reads_existing_file(tmp_path, monkeypatch):
+    """Checks whether the get_current_solution function correctly reads from existing file."""
     monkeypatch.setattr(agent_tools, 'COMP_SLUG', 'test-comp')
 
     solution_dir = tmp_path / 'solutions' / 'test-comp'
@@ -361,6 +370,7 @@ def test_get_current_solution_reads_existing_file(tmp_path, monkeypatch):
 
 
 def test_get_current_solution_handles_missing_file(tmp_path, monkeypatch):
+    """Checks whether the get_current_solution function handles missing file without crashing."""
     monkeypatch.setattr(agent_tools, 'COMP_SLUG', 'test-comp')
     
     monkeypatch.setattr(agent_tools.os.path, "abspath", lambda _: str(tmp_path / "agent_tools.py"))
@@ -371,6 +381,7 @@ def test_get_current_solution_handles_missing_file(tmp_path, monkeypatch):
 
 
 def test_get_current_solution_reads_correct_competition(tmp_path, monkeypatch):
+    """Checks whether the get_current_solution function reads correct competition's solution file."""
     monkeypatch.setattr(agent_tools, 'COMP_SLUG', 'competition-b')
 
     comp_a = tmp_path / 'solutions' / 'competition-a'
