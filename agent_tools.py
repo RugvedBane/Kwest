@@ -80,13 +80,11 @@ def run_on_kaggle(code: str = None, use_gpu: bool = False) -> str:
 
     os.makedirs(folder, exist_ok=True)
 
-    # Remove previous execution output
     if os.path.exists(output_folder):
         shutil.rmtree(output_folder)
 
     os.makedirs(output_folder, exist_ok=True)
 
-    # Save generated solution
     code_path = os.path.join(folder, "solution.py")
 
     if code is not None:
@@ -97,7 +95,6 @@ def run_on_kaggle(code: str = None, use_gpu: bool = False) -> str:
             return "No existing solution.py found to rerun — provide code."
         print("No code provided — re-pushing existing solution.py as-is.")
 
-    # Kernel metadata
     
     metadata = {
         "id": f"{kernel_ref}",
@@ -118,7 +115,6 @@ def run_on_kaggle(code: str = None, use_gpu: bool = False) -> str:
     with open(meta_path, "w", encoding="utf-8") as f:
         json.dump(metadata, f, indent=4)
 
-    # Push kernel
     push_result = subprocess.run(
         ["kaggle", "kernels", "push", "-p", folder],
         capture_output=True,
@@ -407,7 +403,6 @@ def inspect_competition_data() -> str:
     DATA_FOLDER = os.path.join(os.getcwd(), "comp_data", COMP_SLUG)
     os.makedirs(DATA_FOLDER, exist_ok=True)
 
-    # now download the data
     download_result = subprocess.run(
         ['kaggle', 'competitions', 'download',
          '-c', COMP_SLUG,
@@ -425,6 +420,12 @@ def inspect_competition_data() -> str:
         if filename.endswith('zip'):
             zip_path = os.path.join(DATA_FOLDER, filename)
             with zipfile.ZipFile(zip_path, 'r') as z:
+                for file in z.namelist():
+                    file_path = os.path.realpath(os.path.join(DATA_FOLDER, file))
+
+                    if not file_path.startswith(os.path.realpath(DATA_FOLDER), os.sep):
+                        raise ValueError(f"Unsafe ZIP file path detected: {file}")
+                    
                 z.extractall(DATA_FOLDER)
 
     profile = ""
