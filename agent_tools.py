@@ -419,16 +419,19 @@ def inspect_competition_data() -> str:
     for filename in os.listdir(DATA_FOLDER):
         if filename.endswith('zip'):
             zip_path = os.path.join(DATA_FOLDER, filename)
+            base_path = os.path.realpath(DATA_FOLDER)
+
             with zipfile.ZipFile(zip_path, 'r') as z:
                 for file in z.namelist():
-                    file_path = os.path.realpath(os.path.join(DATA_FOLDER, file))
+                    file_path = os.path.realpath(os.path.join(base_path, file))
 
-                    if not file_path.startswith(os.path.realpath(DATA_FOLDER), os.sep):
+                    if not os.path.commonpath([base_path, file_path]) != base_path:
                         raise ValueError(f"Unsafe ZIP file path detected: {file}")
                     
                 z.extractall(DATA_FOLDER)
 
     profile = ""
+    any_csv_found = False
 
     for csv_name in ['train.csv', 'test.csv']:
         csv_path = os.path.join(DATA_FOLDER, csv_name)
@@ -436,6 +439,8 @@ def inspect_competition_data() -> str:
         if not os.path.exists(csv_path):
             profile += f"\n{csv_name}: not found\n"
             continue
+
+        any_csv_found = True
 
         df = pd.read_csv(csv_path)
 
@@ -446,10 +451,8 @@ def inspect_competition_data() -> str:
         profile += f"\nBasic Stats:\n{df.describe().to_string()}\n"
         profile += f"\nFirst 3 rows:\n{df.head(3).to_string()}\n"
 
-        result = profile
 
-
-    return result[:3000] if result else "No CSV files found in the competition data"
+    return profile[:3000] if any_csv_found else "No CSV files found in the competition data"
 
 
 @tool 
