@@ -425,7 +425,7 @@ def inspect_competition_data() -> str:
                 for file in z.namelist():
                     file_path = os.path.realpath(os.path.join(base_path, file))
 
-                    if not os.path.commonpath([base_path, file_path]) != base_path:
+                    if os.path.commonpath([base_path, file_path]) != base_path:
                         raise ValueError(f"Unsafe ZIP file path detected: {file}")
                     
                 z.extractall(DATA_FOLDER)

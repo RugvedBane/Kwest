@@ -5,6 +5,7 @@ It finds the target as the column in train.csv that is not in test.csv.
 
 import json
 
+import zipfile
 import numpy as np
 import pandas as pd
 import pytest
@@ -555,3 +556,118 @@ def test_submit_to_competiton_sucess(submission_files, monkeypatch):
     assert 'Rows: 2' in result
     assert 'Submission uploaded sucessfully' in result
 
+
+"""
+Tests for inspect_competition_data function in agent_tools.py.
+"""
+
+
+def mock_competition_download(monkeypatch, returncode=0):
+    """Mocks the kaggle competition data download."""
+
+    def mock_run(command, **kwargs):
+        return agent_tools.subprocess.CompletedProcess(
+            args=command,
+            returncode=returncode,
+            stdout="",
+            stderr="download failed" if returncode else ""
+        )
+
+    monkeypatch.setattr(agent_tools.subprocess, "run", mock_run)
+
+
+@pytest.fixture
+def competition_data_folder(tmp_path, monkeypatch):
+    """Points inspect_competiton_data at a temporary competition folder."""
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(agent_tools, "COMP_SLUG", "test-comp")
+
+    data_folder = tmp_path / 'comp_data' / 'test-comp'
+    data_folder.mkdir(parents=True)
+
+    monkeypatch.setattr(agent_tools, "DATA_FOLDER", str(data_folder))
+
+    return data_folder
+
+
+def test_inspect_competition_data_download_failure(competition_data_folder, monkeypatch):
+    """Checks whether inspect_competition_data handles kaggle download failure."""
+
+    mock_competition_download(monkeypatch, returncode=1)
+
+    result = agent_tools.inspect_competition_data.invoke({})
+
+    assert "Download Failed" in result
+
+
+def test_inspect_competition_data_no_csv_files(competition_data_folder, monkeypatch):
+    """Checks whether inspect_competition_data function handles missing train.csv and test.csv files."""
+
+    mock_competition_download(monkeypatch)
+
+    result = agent_tools.inspect_competition_data.invoke({})
+
+    assert result == 'No CSV files found in the competition data'
+
+
+def test_inspect_competition_data_sucess(competition_data_folder, monkeypatch):
+    """Checks whether inspect_competition_data function correctly profiles train.csv and test.csv."""
+
+    train_df = pd.DataFrame({
+        'feature': [10, 20, 30],
+        'target': [0, 1, 0]
+    })
+
+    test_df = pd.DataFrame({
+        'feature': [40, 50, 60]
+    })
+
+    train_df.to_csv(competition_data_folder / 'train.csv', index=False)
+    test_df.to_csv(competition_data_folder / 'test.csv', index=False)
+
+    mock_competition_download(monkeypatch)
+
+    result = agent_tools.inspect_competition_data.invoke({})
+
+    assert "train.csv" in result
+    assert "test.csv" in result
+    assert "Shape: (3, 2)" in result
+    assert "Shape: (3, 1)" in result
+    assert "Missing Values" in result
+    assert "Basic Stats" in result
+    assert "First 3 rows" in result
+
+
+def test_inspect_competition_data_missing_test_csv(competition_data_folder, monkeypatch):
+    """Checks whether inspect_competition_data function profiles train.csv when test.csv is missing."""
+
+    train_df = pd.DataFrame({
+        'feature': [10, 20, 30],
+        'target': [0, 1, 0]
+    })
+
+    train_df.to_csv(competition_data_folder / 'train.csv', index=False)
+
+    mock_competition_download(monkeypatch)
+
+    result = agent_tools.inspect_competition_data.invoke({})
+
+    assert "Shape: (3, 2)" in result
+    assert "test.csv: not found" in result
+
+
+def test_inspect_competition_data_unsafe_zip(competition_data_folder, monkeypatch):
+    """Checks whether the function rejects ZIP files containing unsafe paths."""
+
+    zip_path = competition_data_folder / "malicious.zip"
+
+    with zipfile.ZipFile(zip_path, "w") as z:
+        z.writestr("../outside.txt", "malicious content")
+
+    mock_competition_download(monkeypatch)
+
+    with pytest.raises(ValueError, match="Unsafe ZIP file path detected"):
+        agent_tools.inspect_competition_data.invoke({})
+
+    assert not (competition_data_folder.parent / "outside.txt").exists()
