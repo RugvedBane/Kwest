@@ -471,13 +471,15 @@ def test_submit_to_competitoon_row_count_mismatch(submission_files):
     """Checks whether submit_to_competition function correctly identifies row count mismatch."""
     submission_path, sample_path = submission_files
 
-    pd.DataFrame({'id': [1], 'target': [0]}).to_csv(
-        submission_path, index=False
-    )
+    pd.DataFrame({
+        'id': [1], 
+        'target': [0]
+    }).to_csv(submission_path, index=False)
     
-    pd.DataFrame({'id': [0, 1], 'target': [0, 1]}).to_csv(
-        sample_path, index=False
-    )
+    pd.DataFrame({
+        'id': [0, 1], 
+        'target': [0, 1]
+    }).to_csv(sample_path, index=False)
 
     result = agent_tools.submit_to_competition.invoke({
         'message': 'Test submission'
@@ -492,12 +494,15 @@ def test_submit_to_competiton_kaggle_error(submission_files, monkeypatch):
 
     submission_path, sample_path = submission_files
 
-    pd.DataFrame({"id": [1], "target": [0]}).to_csv(
-        submission_path, index=False
-    )
-    pd.DataFrame({"id": [1], "target": [0]}).to_csv(
-        sample_path, index=False
-    )
+    pd.DataFrame({
+        "id": [1], 
+        "target": [0]
+    }).to_csv(submission_path, index=False)
+    
+    pd.DataFrame({
+        "id": [1], 
+        "target": [0]
+    }).to_csv(sample_path, index=False)
 
     def mock_run(*args, **kwargs):
         return SimpleNamespace(
@@ -596,6 +601,56 @@ def test_submit_to_competition_empty_file(submission_files):
     })
 
     assert result == "SUBMISSION FAILED: submission.csv is empty."
+
+
+def test_submit_to_competition_empty_dataframe(submission_files):
+    """Checks whether the function rejects a submission with no prediction rows."""
+
+    submission_path, sample_path = submission_files
+
+    pd.DataFrame({
+        "id": [],
+        "target": []
+    }).to_csv(sample_path, index=False)
+
+    pd.DataFrame({
+        "id": [],
+        "target": []
+    }).to_csv(submission_path, index=False)
+
+    result = agent_tools.submit_to_competition.invoke({
+        "message": "Test submission"
+    })
+
+    assert result == "SUBMISSION FAILED: No predictions found."
+
+
+def test_submit_to_competition_timeout(submission_files, monkeypatch):
+    """Checks whether the function handles kaggle submission timeouts."""
+
+    submission_path, sample_path = submission_files
+
+    pd.DataFrame({
+        "id": [1],
+        "target": [0]
+    }).to_csv(sample_path, index=False)
+
+    pd.DataFrame({
+        "id": [1],
+        "target": [1]
+    }).to_csv(submission_path, index=False)
+
+    def mock_run(command, **kwargs):
+        raise agent_tools.subprocess.TimeoutExpired(command, 180)
+
+    monkeypatch.setattr(agent_tools.subprocess, "run", mock_run)
+
+    result = agent_tools.submit_to_competition.invoke({
+        "message": "Test submission"
+    })
+
+    assert result.startswith('SUBMISSION STATUS UNKNOWN:')
+    assert "Check Kaggle submissions before retrying." in result
 
 
 """
