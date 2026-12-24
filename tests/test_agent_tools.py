@@ -671,3 +671,59 @@ def test_inspect_competition_data_unsafe_zip(competition_data_folder, monkeypatc
         agent_tools.inspect_competition_data.invoke({})
 
     assert not (competition_data_folder.parent / "outside.txt").exists()
+
+
+"""
+Tests for analyze_feature_importance function in agent_tools.py.
+"""
+
+
+def test_analyze_feature_importance_missing_train_file(data_folder):
+    """Checks whether the function handles a missing train.csv file."""
+
+    result = agent_tools.analyze_feature_importance.invoke({})
+
+    assert result == 'train.csv not found locally — run inspect_competition_data first.'
+
+
+def test_analyze_feature_importance_target_detection_failure(data_folder, monkeypatch):
+    """Checks whether the function handles target-column detection failure."""
+
+    write_csv(data_folder, "train.csv", ['id', 'feature', 'target'])
+
+    def mock_detect_target_column():
+        raise ValueError('could not detect target column')
+
+    monkeypatch.setattr(agent_tools, "detect_target_column", mock_detect_target_column)
+
+    result = agent_tools.analyze_feature_importance.invoke({})
+
+    assert result == 'could not detect target column'
+
+
+def test_analyze_feature_importance_target_not_in_train(data_folder, monkeypatch):
+    """Checks whether the function handles a detected target missing from train.csv."""
+
+    write_csv(data_folder, "train.csv", ['id', 'feature'])
+
+    monkeypatch.setattr(agent_tools, 'detect_target_column', lambda: 'target')
+
+    result = agent_tools.analyze_feature_importance.invoke({})
+
+    assert "Detected target 'target' not in train.csv columns" in result
+
+
+def test_analyze_feature_importance_single_class_target(data_folder, monkeypatch):
+    """Checks whether the function handles a target containing only one class."""
+
+    pd.DataFrame({
+        'id': [10, 20, 30, 40],
+        'target': [1, 1, 1, 1]
+    }).to_csv(data_folder / 'train.csv', index=False)
+
+    monkeypatch.setattr(agent_tools, 'detect_target_column', lambda: 'target')
+
+    result = agent_tools.analyze_feature_importance.invoke({})
+
+    assert result == 'Target has a single class; nothing to analyze.'
+
