@@ -653,6 +653,27 @@ def test_submit_to_competition_timeout(submission_files, monkeypatch):
     assert "Check Kaggle submissions before retrying." in result
 
 
+def test_submit_to_competition_csv_read_failure(submission_files, monkeypatch):
+    """Checks whether the function handles errors while reading CSV files."""
+
+    submission_path, sample_path = submission_files
+
+    submission_path.write_text("id,target\n1,0\n", encoding="utf-8")
+    sample_path.write_text("id,target\n1,0\n", encoding="utf-8")
+
+    def mock_read_csv(path):
+        raise pd.errors.ParserError("Invalid CSV format")
+
+    monkeypatch.setattr(agent_tools.pd, "read_csv", mock_read_csv)
+
+    result = agent_tools.submit_to_competition.invoke({
+        "message": "Test submission"
+    })
+
+    assert result.startswith("SUBMISSION FAILED: Unable to read CSV files.")
+    assert "Invalid CSV format" in result
+
+
 """
 Tests for inspect_competition_data function in agent_tools.py.
 """
