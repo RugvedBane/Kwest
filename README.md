@@ -257,6 +257,28 @@ A few implementation decisions were made to improve reliability and keep the arc
 - **Existing solution awareness:** The agent can retrieve the current solution before making modifications.
 - **Persistent experiment tracking:** Experiment history is stored locally and remains available across sessions.
 
+## Testing
+
+Kwest currently includes **58 unit tests** covering its core functionality and critical execution paths.
+
+The test suite focuses on:
+
+- **Agent tools:** Target detection, dataset inspection, feature importance analysis, competition selection, and submission handling.
+- **Data processing:** Target preparation, feature generation, and dataset validation.
+- **Model utilities:** Regression, binary classification, multiclass classification, and scoring logic.
+- **Error handling:** Missing files, invalid inputs, malformed CSVs, and unexpected failures.
+- **Kaggle integration:** Credential validation and submission CLI interactions, tested using mocks to avoid real submissions.
+
+Tests use `pytest`, temporary directories, and mocked external operations to keep execution isolated and reproducible.
+
+Run the complete test suite:
+
+```bash
+python -m pytest tests/ -v
+```
+
+**Testing is still ongoing.** The current test suite does not cover every function or execution path in Kwest. Additional tests will be added over time to improve coverage and reliability.
+
 ## Status
 
 Kwest is in active development. The full competition workflow works end to end and has been validated on a real competition, but it has had limited real-world use so far. Generated code and kernel results should always be reviewed before submitting.
