@@ -557,6 +557,47 @@ def test_submit_to_competiton_sucess(submission_files, monkeypatch):
     assert 'Submission uploaded sucessfully' in result
 
 
+def test_submit_to_competition_missing_values(submission_files):
+    """Checks whether the function rejects the submission file containing missing values."""
+
+    submission_path, sample_path = submission_files
+
+    pd.DataFrame({
+        "id": [1, 2],
+        "target": [0, 1]
+    }).to_csv(sample_path, index=False)
+
+    pd.DataFrame({
+        "id": [1, 2],
+        "target": [0, np.nan]
+    }).to_csv(submission_path, index=False)
+
+    result = agent_tools.submit_to_competition.invoke({
+        "message": "Test submission"
+    })
+
+    assert result == "SUBMISSION FAILED: Missing values detected."
+
+
+def test_submit_to_competition_empty_file(submission_files):
+    """Checks whether the function rejects a zero-byte submission.csv file."""
+
+    submission_path, sample_path = submission_files
+
+    pd.DataFrame({
+        "id": [1],
+        "target": [0]
+    }).to_csv(sample_path, index=False)
+
+    submission_path.write_text("", encoding="utf-8")
+
+    result = agent_tools.submit_to_competition.invoke({
+        "message": "Test submission"
+    })
+
+    assert result == "SUBMISSION FAILED: submission.csv is empty."
+
+
 """
 Tests for inspect_competition_data function in agent_tools.py.
 """
@@ -726,4 +767,5 @@ def test_analyze_feature_importance_single_class_target(data_folder, monkeypatch
     result = agent_tools.analyze_feature_importance.invoke({})
 
     assert result == 'Target has a single class; nothing to analyze.'
+
 
