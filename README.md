@@ -32,7 +32,7 @@ A walkthrough of Kwest's competition workflow, from data inspection and feature 
 > *Note: The recording is sped up at selected points to keep the walkthrough concise.*
 
 <div align="center">
-  <video src="https://github.com/user-attachments/assets/ac0381d4-7112-49a3-ba42-10c365e0d5ae" controls width="100%"></video>
+  <video src="https://github.com/RugvedBane/Kwest/issues/5#issue-7277303322" controls width="100%"></video>
 </div>
 
 ## Why I Built Kwest
