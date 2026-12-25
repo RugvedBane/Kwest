@@ -4,12 +4,12 @@ It finds the target as the column in train.csv that is not in test.csv.
 """
 
 import json
+import subprocess
 import zipfile
 
 import numpy as np
 import pandas as pd
 import pytest
-import subprocess
 
 import agent_tools
 
