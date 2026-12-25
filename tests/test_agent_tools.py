@@ -9,6 +9,7 @@ import zipfile
 import numpy as np
 import pandas as pd
 import pytest
+import subprocess
 
 import agent_tools
 
@@ -844,4 +845,111 @@ def test_analyze_feature_importance_single_class_target(data_folder, monkeypatch
 
     assert result == 'Target has a single class; nothing to analyze.'
 
+
+"""
+Tests for run_on_kaggle function in agent_tools.py.
+"""
+
+@pytest.fixture
+def kaggle_run_setup(tmp_path, monkeypatch):
+    """Set up temporary files and paths for run_on_kaggle tests."""
+
+    monkeypatch.setattr(agent_tools, "COMP_SLUG", 'test-comp')
+    monkeypatch.setattr(agent_tools,  "__file__", str(tmp_path / "agent_tools.py"))
+    monkeypatch.setattr(agent_tools, 'get_kaggle_username', lambda: 'test-user')
+
+    folder = tmp_path / "solutions" / "test-comp"
+    output_folder = folder / "output"
+    output_folder.mkdir(parents=True)
+
+    return {
+        'folder': folder,
+        'output_folder': output_folder,
+        'code_path': folder / "solution.py",
+        'metadata': folder / 'kernel-metadata.json'
+    }
+
+
+def mock_kaggle_run(monkeypatch, responses):
+    """Mock subprocess.run and return the commands that were executed."""
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        response = responses.pop(0)
+
+        if isinstance(response, Exception):
+            raise response
+
+        return subprocess.CompletedProcess(
+            command,
+            response[0],
+            stdout=response[1],
+            stderr=response[2]
+        )
+
+    monkeypatch.setattr(agent_tools.subprocess, 'run', fake_run)
+
+    return calls
+
+
+def test_run_on_kaggle_existing_kernel_running(monkeypatch, kaggle_run_setup):
+    """Do not push a new kernel when existing one is running."""
+
+    calls = mock_kaggle_run(monkeypatch, [(0, 'kernel has status RUNNING', "")],)
+
+    result = agent_tools.run_on_kaggle.invoke({'code': "print('test')"})
+
+    assert "still queued/running/cancelling" in result
+    assert len(calls) == 1
+    assert not kaggle_run_setup['code_path'].exists()
+
+
+def test_run_on_kaggle_missing_existing_solution(monkeypatch, kaggle_run_setup):
+    """Return an error when rerunning without an existing solution.py."""
+
+    mock_kaggle_run(monkeypatch, [(0, "kernel has status COMPLETE", "")])
+
+    result = agent_tools.run_on_kaggle.invoke({})
+
+    assert result == 'No existing solution.py found to rerun — provide code.'
+    assert not kaggle_run_setup['code_path'].exists()
+
+
+def test_run_on_kaggle_push_failure(monkeypatch, kaggle_run_setup):
+    """Return an error when the kaggle kernel push command fails."""
+
+    mock_kaggle_run(
+        monkeypatch,
+        [
+            (0, "Kernel has status COMPLETE", ""),
+            (1, '', "push failed"),
+        ],
+    )
+
+    result = agent_tools.run_on_kaggle.invoke({'code': "print('test')"})
+
+    assert "KERNEL PUSH FAILED" in result
+    assert 'push failed' in result
+    assert kaggle_run_setup['code_path'].read_text() == "print('test')"
+
+
+def test_run_on_kaggle_status_retrieval_failure(monkeypatch, kaggle_run_setup):
+    """Return an error when kernel status cannot be retrieved."""
+
+    mock_kaggle_run(
+        monkeypatch,
+        [
+            (0, "Kernel has status COMPLETE", ""),
+            (1, '', "push failed"),
+            (2, '', 'Status unavailable'),
+        ],
+    )
+
+    monkeypatch.setattr(agent_tools.time, 'sleep', lambda _: None)
+
+    result = agent_tools.run_on_kaggle.invoke({'code': "print('test')"})
+
+    assert 'Unable to retrieve Kaggle kernel status' in result
+    assert 'Status unavailable' in result
 
