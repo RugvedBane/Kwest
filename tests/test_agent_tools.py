@@ -941,7 +941,7 @@ def test_run_on_kaggle_status_retrieval_failure(monkeypatch, kaggle_run_setup):
         monkeypatch,
         [
             (0, "Kernel has status COMPLETE", ""),
-            (1, '', "push failed"),
+            (0, 'Kernel pushed successfully', ""),
             (2, '', 'Status unavailable'),
         ],
     )
@@ -952,4 +952,28 @@ def test_run_on_kaggle_status_retrieval_failure(monkeypatch, kaggle_run_setup):
 
     assert 'Unable to retrieve Kaggle kernel status' in result
     assert 'Status unavailable' in result
+
+
+def test_run_on_kaggle_stuck_in_queue(monkeypatch, kaggle_run_setup):
+    """Return a warning when kernel never starts running."""
+
+    mock_kaggle_run(
+        monkeypatch,
+        [
+            (0, "Kernel has status COMPLETE", ""),
+            (0, "kernel pushed successfully", ""),
+        ] + [
+            (0, 'Kernel has status QUEUED', ""),
+        ] * 11,
+    )
+
+    times = iter([0, 0] + [151] * 11)
+    monkeypatch.setattr(agent_tools.time, "time", lambda: next(times))
+    monkeypatch.setattr(agent_tools.time, "sleep", lambda _: None)
+
+    result = agent_tools.run_on_kaggle.invoke({'code': "print('test')"})
+
+    assert 'KERNEL STUCK IN QUEUE' in result
+    assert 'never started' in result
+
 
