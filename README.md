@@ -228,7 +228,7 @@ Kwest/
 │
 ├── comp_data/
 │   └── <competition-slug>/    # Downloaded competition data (git-ignored)
-|
+│
 ├── solutions/
 │   └── <competition-slug>/
 │       ├── solution.py         # Competition training script
