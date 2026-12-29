@@ -152,7 +152,7 @@ cd Kwest
 .\run.bat
 ```
 
-The first run installs everything, which can take a few minutes. Notepad then opens a `.env` file. Fill in your keys, save it and close Notepad:
+On the first run, Kwest creates a virtual environment and installs the required dependencies. This may take a few minutes. Notepad then opens a `.env` file. Fill in your keys, save it and close Notepad:
 
 ```text
 RAPIDROUTER_API_KEY=your_rapid_router_key
@@ -168,9 +168,9 @@ Your Kaggle username and key are inside `kaggle.json`. Kwest then opens in your 
 ```bash
 git clone https://github.com/RugvedBane/Kwest.git
 cd Kwest
-python3 -m venv venv
+python3.11 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 cp .env.example .env   # then add your keys
 streamlit run streamlit_app.py
 ```
@@ -185,7 +185,7 @@ Accept its rules on kaggle.com, then enter its slug in **Settings**.
 
 - For the terminal chat, activate the virtual environment and run `python Kwest.py`.
 - Kwest runs on CPU by default. See [GPU and CPU Execution](#gpu-and-cpu-execution).
-- Never commit `.env` or `kaggle.json`.
+- Never commit .env, kaggle.json, or .streamlit/secrets.toml. These files contain credentials and are excluded through .gitignore.
 
 ## GPU and CPU Execution
 
@@ -226,6 +226,9 @@ Kwest/
 │   ├── Kwest-architecture.svg  # System architecture diagram
 │   └── Kwest-logo.svg          # Project logo
 │
+├── comp_data/
+│   └── <competition-slug>/      # Downloaded competition data (git-ignored)
+|
 ├── solutions/
 │   └── <competition-slug>/
 │       ├── solution.py         # Competition training script
@@ -244,7 +247,7 @@ Kwest/
 ├── README.md
 ├── agent_tools.py              # Kaggle and ML tools
 ├── experiments.json            # Persistent experiment history
-├── main.py                     # Agent entry point
+├── main.py                     # Kaggle CLI operations
 ├── memory.py                   # Experiment memory management
 ├── pyproject.toml              # Ruff configuration
 ├── requirements.txt
