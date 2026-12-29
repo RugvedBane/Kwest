@@ -138,59 +138,54 @@ The interface uses a custom green visual theme aligned with Kwest's branding.
 
 ## Installation
 
-### Requirements
+**You need:**
 
-- Python 3.11 (developed and tested on 3.11.9)
-- A Kaggle account with an API token
-- An API key for the LLM provider (Kwest uses DeepSeek V4.1 Flash through Rapid Router)
+- Python 3.11
+- A phone-verified Kaggle account and its legacy API key (`kaggle.json`)
+- A Rapid Router API key
 
-### Setup
+### Quick start (Windows)
 
-1. Clone the repo and create a virtual environment:
+```powershell
+git clone https://github.com/RugvedBane/Kwest.git
+cd Kwest
+.\run.bat
+```
+
+The first run installs everything, which can take a few minutes. Notepad then opens a `.env` file. Fill in your keys, save it and close Notepad:
+
+```text
+RAPIDROUTER_API_KEY=your_rapid_router_key
+KAGGLE_USERNAME=your_kaggle_username
+KAGGLE_KEY=your_kaggle_api_key
+```
+
+Your Kaggle username and key are inside `kaggle.json`. Kwest then opens in your browser. Next time, just run `.\run.bat`.
+
+<details>
+<summary><b>macOS / Linux</b></summary>
 
 ```bash
 git clone https://github.com/RugvedBane/Kwest.git
 cd Kwest
-python -m venv venv
-venv\Scripts\activate        # Windows
-# source venv/bin/activate   # macOS / Linux
+python3 -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
-```
-
-2. Add your Kaggle credentials. Create an API token in your Kaggle account settings and save the downloaded `kaggle.json` to:
-
-- Windows: `C:\Users\<you>\.kaggle\kaggle.json`
-- macOS / Linux: `~/.kaggle/kaggle.json`
-
-Kwest reads your Kaggle username from this file, or from the `KAGGLE_USERNAME` environment variable if you set it. Nothing else needs to be configured.
-
-3. Create a `.env` file in the project root:
-
-```text
-RAPIDROUTER_API_KEY=your_rapid_router_key
-```
-
-4. Accept the rules of each competition you want to use on kaggle.com. The CLI cannot download data or submit until you do.
-
-### Run
-
-Streamlit UI:
-
-```bash
+cp .env.example .env   # then add your keys
 streamlit run streamlit_app.py
 ```
 
-Terminal chat:
+</details>
 
-```bash
-python Kwest.py
-```
+### Before using a competition
+
+Accept its rules on kaggle.com, then enter its slug in **Settings**.
 
 ### Notes
 
-- Kaggle only allows kernels with internet access on phone-verified accounts, so verify your account first.
-- Kwest runs on CPU by default. See [GPU and CPU Execution](#gpu-and-cpu-execution) below.
-- `.env`, `kaggle.json`, and `.streamlit/secrets.toml` hold secrets and must never be committed.
+- For the terminal chat, activate the virtual environment and run `python Kwest.py`.
+- Kwest runs on CPU by default. See [GPU and CPU Execution](#gpu-and-cpu-execution).
+- Never commit `.env` or `kaggle.json`.
 
 ## GPU and CPU Execution
 
