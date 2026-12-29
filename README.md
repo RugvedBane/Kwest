@@ -267,7 +267,7 @@ A few implementation decisions were made to improve reliability and keep the arc
 
 ## Testing
 
-Kwest currently includes **58 unit tests** covering its core functionality and critical execution paths.
+Kwest currently includes **63 unit tests** covering its core functionality and critical execution paths.
 
 The test suite focuses on:
 
