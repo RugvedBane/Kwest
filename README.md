@@ -227,7 +227,7 @@ Kwest/
 │   └── Kwest-logo.svg          # Project logo
 │
 ├── comp_data/
-│   └── <competition-slug>/      # Downloaded competition data (git-ignored)
+│   └── <competition-slug>/    # Downloaded competition data (git-ignored)
 |
 ├── solutions/
 │   └── <competition-slug>/
