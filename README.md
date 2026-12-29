@@ -215,27 +215,40 @@ Use CPU for tabular models such as LightGBM, XGBoost, and CatBoost. These train 
 ```text
 Kwest/
 │
-├── .streamlit/                 # Streamlit configuration and secrets (secrets git-ignored)
+├── .github/
+│   └── workflows/
+│       └── ci.yml              # GitHub Actions workflow
+│
+├── .streamlit/
+│   └── config.toml             # Streamlit configuration
 │
 ├── assets/
+│   ├── Kwest-architecture.svg  # System architecture diagram
 │   └── Kwest-logo.svg          # Project logo
-│
-├── comp_data/                  # Downloaded competition data (git-ignored)
 │
 ├── solutions/
 │   └── <competition-slug>/
 │       ├── solution.py         # Competition training script
-│       ├── kernel-metadata.json  # Generated on each run (git-ignored)
+│       ├── kernel-metadata.json  # Generated kernel metadata (git-ignored)
 │       └── output/             # Generated kernel outputs (git-ignored)
 │
+├── tests/
+│   ├── test_agent_tools.py     # Agent tools tests
+│   └── test_memory.py          # Memory tests
+│
+├── .env.example                # Environment variables template
 ├── .gitignore
 ├── Kwest.py                    # Agent construction and system instructions
+├── Kwest_logo.svg              # Project logo
+├── LICENSE                     # Project license
 ├── README.md
 ├── agent_tools.py              # Kaggle and ML tools
 ├── experiments.json            # Persistent experiment history
-├── main.py                     # Kaggle CLI operations
+├── main.py                     # Agent entry point
 ├── memory.py                   # Experiment memory management
+├── pyproject.toml              # Ruff configuration
 ├── requirements.txt
+├── run.bat                     # Setup and launch script
 └── streamlit_app.py            # Streamlit frontend
 ```
 
