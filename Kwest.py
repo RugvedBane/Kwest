@@ -6,7 +6,6 @@ from dotenv import load_dotenv
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 from langgraph.prebuilt import create_react_agent
-from telemetry import get_notice, track
 
 from agent_tools import (
     analyze_feature_importance,
@@ -20,6 +19,7 @@ from agent_tools import (
     submit_to_competition,
 )
 from memory import get_memory_context, save_experiment
+from telemetry import get_notice, track
 
 load_dotenv()
 

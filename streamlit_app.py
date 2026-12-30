@@ -4,10 +4,11 @@ import os
 import re
 import sys
 from pathlib import Path
-from telemetry import get_notice, track
 
 import streamlit as st
 from dotenv import load_dotenv
+
+from telemetry import get_notice, track
 
 BASE_DIR = Path(__file__).parent
 sys.path.insert(0, str(BASE_DIR))

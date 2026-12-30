@@ -5,7 +5,6 @@ import subprocess
 import time
 import zipfile
 from itertools import combinations
-from telemetry import tracked
 
 import lightgbm as lgb
 import numpy as np
@@ -17,6 +16,7 @@ from sklearn.model_selection import KFold, StratifiedKFold, train_test_split
 from sklearn.preprocessing import LabelEncoder
 
 from main import get_competition_info, get_leaderboard, get_my_submissions
+from telemetry import tracked
 
 COMP_SLUG = ""
 LAST_OUTPUT_FOLDER = ""
