@@ -5,6 +5,7 @@ import subprocess
 import time
 import zipfile
 from itertools import combinations
+from telemetry import tracked
 
 import lightgbm as lgb
 import numpy as np
@@ -37,6 +38,7 @@ def get_kaggle_username() -> str:
     raise RuntimeError("Kaggle username not found. Set KAGGLE_USERNAME or add ~/.kaggle/kaggle.json.")
 
 @tool
+@tracked("kernel_run", "KERNEL STATUS: COMPLETE")
 def run_on_kaggle(code: str = None, use_gpu: bool = False) -> str:
     """
     Pushes code to Kaggle, waits for actual kernel completion,
@@ -299,6 +301,7 @@ def run_on_kaggle(code: str = None, use_gpu: bool = False) -> str:
     )
 
 @tool
+@tracked("submission_made", "SUBMISSION UPLOAD ACCEPTED")
 def submit_to_competition(message: str) -> str:
     """
     Validates submission.csv against the competition's sample_submission.csv
