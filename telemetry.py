@@ -31,7 +31,7 @@ NOTICE = (
     "It's designed to be safe: events use a random ID, and your code, "
     "prompts, API keys and Kaggle username are never sent. "
     "Nothing is sent during this first run. "
-    "To turn this off, set KWEST_TELEMETRY=0 in .env "
+    "To turn this off, set KWEST_TELEMETRY=0 in .env. "
     "Don't just trust us, check telemetry.py yourself: "
     "https://github.com/RugvedBane/Kwest"
 )
