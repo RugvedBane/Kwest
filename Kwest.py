@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 from langgraph.prebuilt import create_react_agent
+from telemetry import get_notice, track
 
 from agent_tools import (
     analyze_feature_importance,
@@ -139,7 +140,11 @@ def build_agent(model, comp_slug):
 
 
 def main():
-    comp_slug = input("Enter competition sslug: ")
+    notice = get_notice()
+    if notice:
+        print(notice)
+    track('app_started')
+    comp_slug = input("Enter competition slug: ")
     set_comp_slug(comp_slug)
     model = create_model()
     agent = build_agent(model, comp_slug)

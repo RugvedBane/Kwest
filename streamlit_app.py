@@ -4,6 +4,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from telemetry import get_notice, track
 
 import streamlit as st
 from dotenv import load_dotenv
@@ -21,8 +22,13 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+if "telemetry_notice" not in st.session_state:
+    st.session_state.telemetry_notice = get_notice()
+    track("app_started")
 
-# ── Credentials (Streamlit Cloud secrets -> local files) ───────────────────────
+if st.session_state.telemetry_notice:
+    st.info(st.session_state.telemetry_notice)
+
 def _setup_kaggle_credentials() -> bool:
     """Write ~/.kaggle/kaggle.json from secrets or env. Returns True if creds exist."""
     user, key = None, None
@@ -30,7 +36,7 @@ def _setup_kaggle_credentials() -> bool:
         user = st.secrets.get("kaggle_username")
         key = st.secrets.get("kaggle_key")
     except Exception:
-        pass  # no secrets.toml, fall back to env / existing kaggle.json
+        pass
     user = user or os.getenv("KAGGLE_USERNAME") or os.getenv("username")
     key = key or os.getenv("KAGGLE_KEY")
     kaggle_dir = Path.home() / ".kaggle"
@@ -41,7 +47,7 @@ def _setup_kaggle_credentials() -> bool:
         try:
             os.chmod(kaggle_json, 0o600)
         except OSError:
-            pass  # chmod is a no-op on Windows
+            pass
         return True
     return kaggle_json.exists()
 
@@ -59,7 +65,6 @@ KAGGLE_OK = _setup_kaggle_credentials()
 LLM_OK = _llm_key_present()
 
 
-# ── Styles ─────────────────────────────────────────────────────────────────────
 LOGO_MARK = (
     '<svg width="{s}" height="{s}" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" '
     'aria-hidden="true"><rect x="3" y="4" width="7" height="28" rx="1" fill="{c}"/>'
@@ -329,7 +334,6 @@ CSS = """
 st.markdown(CSS, unsafe_allow_html=True)
 
 
-# ── Session state ──────────────────────────────────────────────────────────────
 def _init():
     defaults = {
         "messages": [],
@@ -350,7 +354,6 @@ def _init():
 _init()
 
 
-# ── Helpers ────────────────────────────────────────────────────────────────────
 def _build_agent(slug: str):
     import agent_tools
     from Kwest import build_agent, create_model
@@ -454,13 +457,9 @@ def _invoke_agent(prompt: str, on_tool=None) -> str:
     if st.session_state.agent is None:
         st.session_state.agent = _build_agent(st.session_state.comp_slug)
 
-    # Clear the previous run's badge so a non-kernel answer cannot inherit stale status.
     st.session_state.kernel_status = "No kernel status in this response"
     st.session_state.kernel_status_type = "info"
 
-    # Stream the agent step by step instead of blocking on invoke(), so the UI can
-    # show which tool is running. on_tool(name) is called when a tool starts, and
-    # on_tool(None) when it finishes (back to just the thinking dots).
     new_messages = []
     for update in st.session_state.agent.stream(
         {"messages": st.session_state.chat_history + [("human", prompt)]},
@@ -483,8 +482,6 @@ def _invoke_agent(prompt: str, on_tool=None) -> str:
     ai_messages = [m for m in new_messages if getattr(m, "type", "") == "ai"]
     response = _content_as_text(ai_messages[-1].content) if ai_messages else ""
 
-    # Tool execution details usually live in intermediate ToolMessages, not the final
-    # assistant response. Inspect every message from this turn to find Kaggle's status text.
     execution_trace = "\n".join(
         _content_as_text(getattr(message, "content", ""))
         for message in new_messages
