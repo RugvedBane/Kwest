@@ -195,6 +195,12 @@ Kaggle's free GPU kernels (T4) are not always available. A GPU run can sit in th
 
 Use CPU for tabular models such as LightGBM, XGBoost, and CatBoost. These train quickly on CPU for typical competition datasets. Use GPU only when training neural networks, where it makes a real difference.
 
+## Telemetry
+
+Kwest sends basic usage events to PostHog (app start, kernel run, submission, and whether they succeeded) with a random install ID. Your code, prompts, API keys and Kaggle username are never sent.
+
+It is on by default. Set `KWEST_TELEMETRY=0` in `.env` to turn it off.
+
 ## Tech Stack
 
 | Category | Technologies |
