@@ -977,3 +977,68 @@ def test_run_on_kaggle_stuck_in_queue(monkeypatch, kaggle_run_setup):
     assert 'never started' in result
 
 
+@pytest.mark.parametrize("status", ["ERROR", "CANCELLED"])
+def test_run_on_kaggle_terminal_failure(monkeypatch, kaggle_run_setup, status):
+    """Return the terminal status and logs without attempting submission."""
+
+    mock_kaggle_run(
+        monkeypatch,
+        [
+            (0, "kernel has status COMPLETE", ""),
+            (0, "Kernel pushed", ""),
+            (0, f"Kernel has status {status}", ""),
+            (0, "Logs downloaded", ""),
+        ]
+    )
+
+    monkeypatch.setattr(agent_tools.time, "sleep", lambda _: None)
+
+    result = agent_tools.run_on_kaggle.invoke({'code': "print('test')"})
+
+    assert f"KERNEL {status}" in result
+    assert 'No submission will be attempted' in result
+
+
+def test_run_on_kaggle_execution_timeout(monkeypatch, kaggle_run_setup):
+    """Return a timeout message when no terminal status has reached."""
+
+    mock_kaggle_run(
+        monkeypatch,
+        [
+            (0, "Kernel has status COMPLETE", ""),
+            (0, "Kernel pushed", ""),   
+        ] + [
+            (0, "Kernel has status RUNNING", "")
+        ] * 3,
+    )
+
+    times = iter([0, 0, 10801])
+    monkeypatch.setattr(agent_tools.time, "time", lambda: next(times, 10801))
+    monkeypatch.setattr(agent_tools.time, "sleep", lambda _: None)
+
+    result = agent_tools.run_on_kaggle.invoke({'code': "print('test')"})
+
+    assert "KERNEL TIMEOUT" in result
+    assert "Check Kaggle manually before retrying" in result
+
+
+def test_run_on_kaggle_output_download_failure(monkeypatch, kaggle_run_setup):
+    """Return an error when downloading kernel outputs fails."""
+
+    mock_kaggle_run(
+        monkeypatch,
+        [
+            (0, "Kernel has status COMPLETE", ""),
+            (0, "Kernel pushed", ""),
+            (0, "Kernel has status COMPLETE", ""),
+            (1, "", "Output download failed"),
+        ],
+    )
+
+    monkeypatch.setattr(agent_tools.time, "sleep", lambda _: None)
+
+    result = agent_tools.run_on_kaggle.invoke({"code": "print('test')"})
+
+    assert "KERNEL COMPLETED, BUT OUTPUT DOWNLOAD FAILED" in result
+    assert "Output download failed" in result
+
