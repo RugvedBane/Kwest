@@ -870,13 +870,16 @@ def kaggle_run_setup(tmp_path, monkeypatch):
     }
 
 
-def mock_kaggle_run(monkeypatch, responses):
+def mock_kaggle_run(monkeypatch, responses, callback=None):
     """Mock subprocess.run and return the commands that were executed."""
     calls = []
 
     def fake_run(command, **kwargs):
         calls.append(command)
         response = responses.pop(0)
+
+        if callback:
+            callback(command)
 
         if isinstance(response, Exception):
             raise response
@@ -1041,4 +1044,78 @@ def test_run_on_kaggle_output_download_failure(monkeypatch, kaggle_run_setup):
 
     assert "KERNEL COMPLETED, BUT OUTPUT DOWNLOAD FAILED" in result
     assert "Output download failed" in result
+
+
+def test_run_on_kaggle_no_output_files(monkeypatch, kaggle_run_setup):
+    """Detects when kaggle completes but downloads no output files."""
+
+    mock_kaggle_run(
+        monkeypatch,
+        [
+            (0, "Kernel has status COMPLETE", ""),
+            (0, "Kernel pushed", ""),
+            (0, "Kernel has status COMPLETE", ""),
+            (0, "Download successful", ""),
+        ],
+    )
+
+    monkeypatch.setattr(agent_tools.time, "sleep", lambda _: None)
+
+    result = agent_tools.run_on_kaggle.invoke({"code": "print('test')"})
+
+    assert 'KERNEL COMPLETED, BUT NO OUTPUT FILES' in result
+    assert agent_tools.LAST_OUTPUT_FOLDER == ""
+
+
+@pytest.mark.parametrize(("use_gpu", "expected_gpu"), [(False, False), (True, True)],)
+def test_run_on_kaggle_success(monkeypatch, kaggle_run_setup, use_gpu, expected_gpu):
+    """Verify sucessful execution and CPU/GPU metadata."""
+
+    def create_output_files(command):
+        if 'output' in command:
+            output_folder = kaggle_run_setup['output_folder']
+
+            (output_folder / "submission.csv").write_text(
+                "id,prediction\n1,0.5\n",
+                encoding="utf-8",
+            )
+
+            (output_folder / "training.log").write_text(
+                "Training completed",
+                encoding="utf-8",
+            )
+
+    mock_kaggle_run(
+        monkeypatch,
+        [
+            (0, "Kernel has status COMPLETE", ""),
+            (0, "Kernel pushed", ""),
+            (0, "Kernel has status COMPLETE", ""),
+            (0, "Output downloaded", ""),
+        ],
+        callback=create_output_files,
+    )
+
+    monkeypatch.setattr(agent_tools.time, "sleep", lambda _: None)
+
+    result = agent_tools.run_on_kaggle.invoke(
+        {"code": "print('test')", "use_gpu": use_gpu}
+    )
+
+    metadata = json.loads(
+        kaggle_run_setup["metadata"].read_text(encoding="utf-8")
+    )
+
+    assert metadata["enable_gpu"] is expected_gpu
+    assert metadata["competition_sources"] == ["test-comp"]
+    assert metadata["id"] == "test-user/Kwest-test-comp"
+
+    assert "KERNEL STATUS: COMPLETE" in result
+    assert "submission.csv FOUND" in result
+    assert "training.log" in result
+    assert "Training completed" in result
+
+    assert agent_tools.LAST_OUTPUT_FOLDER == str(
+        kaggle_run_setup["output_folder"]
+    )
 
